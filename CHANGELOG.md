@@ -12,6 +12,15 @@ SCPN Dense Plasma Focus Core — CHANGELOG
 
 ## [Unreleased]
 
+### Added
+
+- The Zenodo archive of release 0.1.0 in the README and the citation file:
+  a DOI badge for the concept DOI `10.5281/zenodo.24909713`, a citation paragraph naming
+  the concept and version DOIs, and both DOIs in `CITATION.cff` (`doi` holds
+  the concept DOI, as in the group's other cores).
+- The OpenSSF Scorecard badge, now that the Scorecard workflow publishes its
+  result.
+
 ## [0.1.0] - 2026-12-06
 
 ### Security
