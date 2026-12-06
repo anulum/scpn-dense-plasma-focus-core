@@ -10,7 +10,7 @@ SCPN Dense Plasma Focus Core — README
 
 <div align="center">
   <img src="docs/assets/repo_header.png"
-       alt="SCPN Dense Plasma Focus Core — Coaxial Drive, Focused Pinch">
+       alt="Two diagnostic views locate a compact focus at the end of an axial plasma trace.">
 </div>
 
 # SCPN Dense Plasma Focus Core
@@ -23,6 +23,7 @@ SCPN Dense Plasma Focus Core — README
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue.svg)](LICENSE)
 [![Commercial license available](https://img.shields.io/badge/Commercial_license-available-success.svg)](mailto:protoscience@anulum.li?subject=SCPN%20Dense%20Plasma%20Focus%20Core%20Commercial%20License)
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/anulum)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-anulum-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/anulum)
 
 Governed device-family repository for dense-plasma-focus (DPF) fusion
 systems within the SCPN Reactor Systems Research Group. This repository is
@@ -120,6 +121,92 @@ no parameter set describes or validates any real machine. Electrode-geometry, fi
 choices are configuration facets, not separate claims. No capability has reached any
 evidence-maturity state beyond `computational_prototype`.
 
+## Installation
+
+The package needs Python 3.12 or later. It is installed from this
+repository; it is not on PyPI yet.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install "scpn-dense-plasma-focus-core @ git+https://github.com/anulum/scpn-dense-plasma-focus-core.git@v0.1.0"
+```
+
+The optional CAD back-end (B-rep geometry and STEP export) is the `cad`
+extra; it also needs the host's OpenGL utility library (`libglu1-mesa` on
+Debian and Ubuntu):
+
+```bash
+python -m pip install "scpn-dense-plasma-focus-core[cad] @ git+https://github.com/anulum/scpn-dense-plasma-focus-core.git@v0.1.0"
+```
+
+For an environment whose every download is checked against a hash, install
+from a checkout of the release tag. The build back-end comes from its own
+hash-locked set first, and both packages are then built without build
+isolation, so pip fetches nothing unhashed:
+
+```bash
+git clone --branch v0.1.0 https://github.com/anulum/scpn-dense-plasma-focus-core.git
+cd scpn-dense-plasma-focus-core
+python -m pip install --require-hashes -r requirements-build.txt
+python -m pip install --no-build-isolation --require-hashes -r requirements-kernels.txt
+python -m pip install --no-build-isolation --no-deps .
+```
+
+## Quick start
+
+Validate a synthetic dense-plasma-focus configuration and evaluate the
+circuit normalisation of a capacitor bank charged to store the same
+20 kJ. The parameter set describes no real machine; the registry pin is the
+one this repository binds to.
+
+```python
+from scpn_dense_plasma_focus_core import configuration_from_record
+from scpn_dense_plasma_focus_core.physics import bank_normalisation
+
+record = {
+    "identifier": "dense_plasma_focus",
+    "bank": {
+        "bank_energy_kj": 20.0,
+        "deuterium_fill": True,
+        "fill_pressure_torr": 4.0,
+        "peak_current_ma": 0.5,
+    },
+    "electrodes": {
+        "anode_length_m": 0.3,
+        "anode_radius_m": 0.05,
+        "cathode_radius_m": 0.1,
+    },
+    "registry": {
+        "version": "1.0.0",
+        "digest_sha256": "786d9542ce76c56dd7748fa948b17efed6c073525e527ce90e6d5e29a2d00090",
+    },
+}
+configuration = configuration_from_record(record)
+bank = bank_normalisation(
+    capacitance_f=1.0e-4,
+    inductance_h=3.0e-8,
+    resistance_ohm=0.005,
+    charge_voltage_v=20000.0,
+    anode_radius_m=0.05,
+    cathode_radius_m=0.1,
+    anode_length_m=0.3,
+)
+print(configuration.digest_sha256())
+print(f"{bank.bank_energy_j / 1e3:.1f} kJ, {bank.quarter_period_s * 1e6:.2f} us")
+```
+
+It prints the configuration digest, the stored bank energy and the
+quarter period of the bank circuit:
+
+```text
+4686ce1aae454f9eb332501cfdca7e192d12129690ba7d1831db804275d372dc
+20.0 kJ, 2.72 us
+```
+
+`tests/test_readme_quick_start.py` runs this example and compares its output
+with the text above.
+
 ## Architecture
 
 The five-surface boundary and the position of this repository in the SCPN
@@ -158,8 +245,24 @@ REUSE 3.x (`REUSE.toml`).
 
 ## Citation
 
-Citation metadata is provided in [`CITATION.cff`](CITATION.cff). No release,
-version, or DOI exists yet; cite the repository state you inspected.
+Citation metadata is provided in [`CITATION.cff`](CITATION.cff). Version 0.1.0
+is the first release; its archive DOI is added here once Zenodo has issued it.
+
+<p align="center">
+  <a href="https://www.anulum.li">
+    <img src="docs/assets/protoscience_logo.png" height="44" alt="PROTOSCIENCE">
+  </a>
+  <br><br>
+  <a href="https://www.anulum.li">
+    <img src="docs/assets/anulum_logo.png" height="70" alt="ANULUM">
+  </a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://www.anulum.li">
+    <img src="docs/assets/fortis_studio_logo.jpg" height="70" alt="Fortis Studio">
+  </a>
+  <br>
+  <em>Developed by <a href="https://www.anulum.li">ANULUM</a> / Fortis Studio under PROTOSCIENCE</em>
+</p>
 
 ## Text and data mining reservation
 

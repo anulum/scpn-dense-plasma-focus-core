@@ -6,23 +6,23 @@
 # Contact: www.anulum.li | protoscience@anulum.li
 # SCPN Dense Plasma Focus Core — repository header artwork generator
 
-"""Generate the three README header images (1280x640) for this repository.
+"""Generate the two alternative header images (1280x640) for this repository.
 
-Every image is original generated artwork derived from this repository's
-own domain surface — the coaxial electrode set with its sweeping
-current sheath and focus, the three declared discharge phases, and the
+Both images are original generated artwork derived from this repository's
+own domain surface — the three declared discharge phases and the
 declared drive-parameter window the configuration model checks. The
 right-hand text panel states only facts backed by the repository
 itself.
 
 Outputs (written next to this script):
 
-- ``repo_header.png`` — the coaxial device view with the rundown
-  sheath and the dense focus at the anode tip (used by ``README.md``).
 - ``repo_header_discharge_phases.png`` — breakdown, axial rundown and
   radial focus as a sequence.
 - ``repo_header_drive_window.png`` — the declared drive-parameter window
   with flagged outliers.
+
+The README header image ``repo_header.png`` is supplied artwork, described
+by ``repo_header.xmp``; this script does not write it.
 
 Generation-time tooling only: requires ``numpy`` and ``matplotlib``,
 which are deliberately not part of the pinned development lock. Run as
@@ -185,137 +185,6 @@ def _save(fig: Any, plt: Any, name: str) -> None:
     fig.savefig(target, dpi=DPI, facecolor=BG, bbox_inches="tight", pad_inches=0)
     plt.close(fig)
     print(f"generated {target}")
-
-
-def generate_coaxial_device() -> None:
-    """Generate ``repo_header.png``: the coaxial device view."""
-    plt = _pyplot()
-    fig = plt.figure(figsize=(WIDTH_IN, HEIGHT_IN), dpi=DPI, facecolor=BG)
-    ax = _art_axes(fig)
-    ax.set_xlim(0, 10)
-    ax.set_ylim(-2.6, 2.6)
-
-    for rail_y in (1.75, -1.75):
-        ax.plot([0.9, 7.6], [rail_y, rail_y], color=STEEL, lw=5.0, alpha=0.85)
-    ax.text(
-        4.2,
-        2.02,
-        "cathode (outer)",
-        color="#667799",
-        fontsize=8,
-        fontfamily="monospace",
-        ha="center",
-        alpha=0.9,
-    )
-
-    ax.add_patch(
-        plt.Rectangle(
-            (0.9, -0.45),
-            5.4,
-            0.9,
-            fill=False,
-            ec=MAGENTA,
-            lw=2.0,
-            alpha=0.9,
-        )
-    )
-    ax.text(
-        3.4,
-        -0.02,
-        "anode (inner)",
-        color=MAGENTA,
-        fontsize=8.5,
-        fontfamily="monospace",
-        ha="center",
-        alpha=0.95,
-    )
-
-    ax.add_patch(
-        plt.Rectangle(
-            (0.9, -0.85),
-            0.45,
-            1.7,
-            fill=True,
-            fc="#223355",
-            ec=PROBE,
-            lw=1.2,
-            alpha=0.65,
-        )
-    )
-    ax.text(
-        1.12,
-        -1.2,
-        "insulator",
-        color=PROBE,
-        fontsize=7.5,
-        fontfamily="monospace",
-        ha="center",
-        alpha=0.9,
-    )
-
-    sheaths = ((2.1, 0.35), (3.4, 0.5), (4.7, 0.7), (5.9, 0.9))
-    for sheath_x, alpha in sheaths:
-        along = np.linspace(-1, 1, 100)
-        ax.plot(
-            sheath_x + 0.35 * (1 - along**2),
-            along * 1.6,
-            color=CYAN,
-            lw=1.6,
-            alpha=alpha,
-        )
-    ax.annotate(
-        "",
-        xy=(6.1, 2.15),
-        xytext=(2.4, 2.15),
-        arrowprops={"arrowstyle": "->", "color": CYAN, "lw": 1.1, "alpha": 0.7},
-    )
-    ax.text(
-        4.25,
-        2.32,
-        "rundown sheath",
-        color=CYAN,
-        fontsize=7.5,
-        fontfamily="monospace",
-        ha="center",
-        alpha=0.9,
-    )
-
-    grid_x = np.linspace(6.0, 8.4, 120)
-    grid_z = np.linspace(-1.0, 1.0, 100)
-    mesh_x, mesh_z = np.meshgrid(grid_x, grid_z)
-    rho = np.sqrt(((mesh_x - 6.9) / 0.45) ** 2 + (mesh_z / 0.55) ** 2)
-    ax.contourf(
-        mesh_x,
-        mesh_z,
-        np.exp(-rho * 1.6),
-        levels=30,
-        cmap=_glow_cmap(),
-        alpha=0.95,
-    )
-    ax.plot(6.9, 0, "o", color="white", ms=5, alpha=0.95)
-    ax.annotate(
-        "focus · dense pinch",
-        xy=(6.9, 0.15),
-        xytext=(7.7, 1.55),
-        color="white",
-        fontsize=8.5,
-        fontfamily="monospace",
-        ha="center",
-        alpha=0.95,
-        arrowprops={"arrowstyle": "->", "color": "white", "lw": 0.9, "alpha": 0.6},
-    )
-
-    ax.text(
-        5.0,
-        -2.35,
-        "coaxial discharge · breakdown, rundown, radial focus",
-        color="#445566",
-        fontsize=8,
-        fontfamily="monospace",
-        ha="center",
-    )
-    _text_panel(fig, "Coaxial Drive, Focused Pinch")
-    _save(fig, plt, "repo_header.png")
 
 
 def generate_discharge_phases() -> None:
@@ -558,6 +427,5 @@ def generate_drive_window() -> None:
 
 
 if __name__ == "__main__":
-    generate_coaxial_device()
     generate_discharge_phases()
     generate_drive_window()
