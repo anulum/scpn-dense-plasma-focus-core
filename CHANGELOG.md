@@ -33,6 +33,9 @@ SCPN Dense Plasma Focus Core — CHANGELOG
 
 ### Changed
 
+- `VALIDATION.md` again shows the installed-wheel check's `--mode base|cad`
+  argument exactly: the Markdown lint pass had widened it to `base | cad` while
+  escaping the pipe for the table.
 - Markdown and TOML files follow the new linters: table separator rows carry
   spaces; e-mail addresses are autolinked; the NOTICE title is a heading; pipes
   inside code in table cells are escaped, so those rows render as one cell;
