@@ -308,7 +308,11 @@ def test_both_clis_refuse_a_script_that_forces_shell_success(tmp_path: Path) -> 
             "-o",
             "pipefail",
             "-c",
-            workflow["jobs"]["gate"]["steps"][0]["run"],
+            next(
+                step
+                for step in workflow["jobs"]["gate"]["steps"]
+                if step.get("name") == "Fail closed on any category result"
+            )["run"],
         ],
         env={"RESULTS": "success failure success"},
         capture_output=True,
@@ -367,7 +371,11 @@ def test_actual_bash_gate_requires_every_category_success(
 ) -> None:
     """Execute the actual maintained run block with GitHub's Bash error flags."""
     workflow = yaml.safe_load((REPO / ".github/workflows/ci.yml").read_text())
-    script = workflow["jobs"]["gate"]["steps"][0]["run"]
+    script = next(
+        step
+        for step in workflow["jobs"]["gate"]["steps"]
+        if step.get("name") == "Fail closed on any category result"
+    )["run"]
     # The command is the maintained YAML run block, never user-supplied shell text.
     completed = subprocess.run(  # noqa: S603
         [

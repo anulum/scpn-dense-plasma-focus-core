@@ -39,6 +39,11 @@ COORDINATOR_TOP_KEYS: Final = frozenset(
     {"name", True, "permissions", "concurrency", "jobs"}
 )
 GATE_JOB: Final = "gate"
+HARDEN_RUNNER_STEP: Final = {
+    "name": "Harden the runner (audit egress)",
+    "uses": "step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab",
+    "with": {"egress-policy": "audit"},
+}
 REQUIRED_GATE_SCRIPT: Final = (
     'if [ "$RESULTS" != "success success success success" ]; then\n'
     '  echo "gate: category results did not all succeed: $RESULTS"\n'
@@ -82,12 +87,13 @@ def required_gate_errors(gate: object, category_jobs: set[str]) -> list[str]:
         "if": "always()",
         "permissions": {},
         "steps": [
+            HARDEN_RUNNER_STEP,
             {
                 "name": "Fail closed on any category result",
                 "shell": "bash",
                 "env": {"RESULTS": "${{ join(needs.*.result, ' ') }}"},
                 "run": REQUIRED_GATE_SCRIPT,
-            }
+            },
         ],
     }
     if normalised != expected:

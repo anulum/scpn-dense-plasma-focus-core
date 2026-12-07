@@ -21,7 +21,7 @@ contract creates a federation, a claim, or an engineering statement.
 ## Records
 
 | Record | Schema | Identity |
-|---|---|---|
+| --- | --- | --- |
 | Device configuration | package `DeviceConfiguration` record | `configuration_digest_sha256` |
 | Device geometry | package `DeviceGeometry` record (nine SI fields and the rod count) | `geometry_digest_sha256` |
 | Device model | `scpn.dense-plasma-focus-3d-model.v1` version `1.0.0` | `model_sha256` = SHA-256 of the canonical model record |
@@ -55,7 +55,7 @@ back-wall and end-wall thickness, and `rp`/`zp` the declared pinch column.
 The body count is `6 + N`.
 
 | Node name | Role | Material token | Analytic body |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `anode` | `electrode` | `electrode_conductor` | solid cylinder of radius `a`, `z in [0, L_a]` |
 | `insulator_sleeve` | `insulator` | `insulator_sleeve` | annular tube `a` to `a + t_ins`, `z in [0, L_ins]` |
 | `cathode_rod_00` … `cathode_rod_<N-1>` | `electrode` | `electrode_conductor` | `N` solid cylinders of radius `r_rod`, `z in [0, L_cat]`, centres equally spaced on the circle of radius `b`, the first on the positive `x` axis and the rest in increasing angle |

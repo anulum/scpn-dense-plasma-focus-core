@@ -37,7 +37,7 @@ JSON field name `load_average_1min_at_start`. Parameters: 100000 points,
 do not establish a performance change against earlier runs.
 
 | Backend | P50 µs/point | P95 µs/point | P99 µs/point | mean µs/point | throughput points/s | status |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `python_floor` (public API, always available) | 41.632 | 53.960 | 66.367 | 43.599 | 24020 | measured |
 | `rust_native` (optional build: `rust/`, maturin; fetches the pinned kernel crate) | 2.129 | 3.871 | 4.163 | 2.300 | 469637 | measured |
 
@@ -67,7 +67,7 @@ without that validation, so the ratio compares a validated build against the
 raw kernel cost.
 
 | Backend | P50 µs/face | P95 µs/face | P99 µs/face | mean µs/face | throughput faces/s | status |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `python_floor` (public API, always available) | 3.844 | 4.269 | 4.801 | 3.931 | 260158 | measured |
 | `rust_native` (optional build of the pinned library: its `rust/`, maturin) | 0.144 | 0.171 | 0.194 | 0.144 | 6949598 | measured |
 
@@ -93,7 +93,7 @@ pinned third-party code and carry no bit-exact floor by design (the
 library's ADR 0006).
 
 | Operation | P50 ms | P95 ms | mean ms | operations/s | status |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | `brep_build_and_manifest` | 27.56 | 31.30 | 28.09 | 36.3 | measured |
 | `step_export_normalised` | 12.37 | 14.59 | 12.65 | 80.8 | measured |
 | `facet_eighteen_bodies` | 150.54 | 310.35 | 165.04 | 6.6 | measured |

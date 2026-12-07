@@ -153,6 +153,11 @@ SURFACES: tuple[Surface, ...] = (
         ("reuse", "repository-contract"),
     ),
     Surface("citation", ("CITATION.cff", ".zenodo.json"), ("repository-contract",)),
+    Surface(
+        "lint-and-scan-config",
+        (".semgrep.yml", ".yamllint.yaml", ".markdownlint-cli2.yaml", "taplo.toml"),
+        ("ci-hardening", "yamllint", "markdownlint", "taplo", "reuse"),
+    ),
 )
 
 UNTYPED_PYTHON_EXCEPTIONS = {

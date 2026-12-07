@@ -16,7 +16,7 @@ followed by the evidence record of each implemented capability.
 ## Local gates
 
 | Gate | Command | Scope |
-|---|---|---|
+| --- | --- | --- |
 | Lint | `ruff check .` | all Python under `src/`, `tools/`, and `tests/` |
 | Format | `ruff format --check .` | same scope |
 | Typing | `mypy --strict src tools tests benchmarks conftest.py` | zero errors, strict mode |
@@ -28,7 +28,7 @@ followed by the evidence record of each implemented capability.
 | Workflow lint | `actionlint` | all files under `.github/workflows/` |
 | Workflow modularity | `python3 tools/audit_workflows.py` | distributed workflow inventory: single ownership per job, coordinator/gate contract, action pinning, size ceilings |
 | Dependency-audit binding | `python3 tools/check_dependency_audits.py` | tracked lock inventory, exact audit and install commands, unconditional required execution |
-| Installed wheel (CI only) | `python -I tools/installed_package_check.py --mode base|cad --checkout <checkout>` in clean environments holding the built wheel with the kernel library (base) or with the CAD extra (cad) | package imported from site-packages, `py.typed` shipped, metadata version and kernel requirement, configuration and geometry round trip, deterministic level-0 record (anchor row) and device model; base must raise `CadUnavailableError` for a CAD request, cad must build a STEP model |
+| Installed wheel (CI only) | `python -I tools/installed_package_check.py --mode base \| cad --checkout <checkout>` in clean environments holding the built wheel with the kernel library (base) or with the CAD extra (cad) | package imported from site-packages, `py.typed` shipped, metadata version and kernel requirement, configuration and geometry round trip, deterministic level-0 record (anchor row) and device model; base must raise `CadUnavailableError` for a CAD request, cad must build a STEP model |
 | Documentation | `python3 tools/preflight.py --only docs` | UTF-8 readability and local-link integrity of every Markdown file, including angle-bracket destinations with spaces |
 | Orchestrated | `python3 tools/preflight.py` | fail-closed run of all gates above |
 
@@ -46,7 +46,7 @@ declared and owned exactly once in the versioned inventory
 verifies locally and in hosted CI.
 
 | Workflow | Purpose |
-|---|---|
+| --- | --- |
 | `ci.yml` | coordinator and stable required gate |
 | `reusable-static-policy.yml` | lint, format, typing, domain policy, workflow guard |
 | `reusable-tests.yml` | tests with complete statement and branch coverage |
@@ -488,7 +488,6 @@ Bounded claims — what is NOT claimed:
   that. The benchmark measures build, export and faceting cost, not
   physics.
 - Maturity stays `computational_prototype`.
-
 
 ## Blocking dependency audits
 

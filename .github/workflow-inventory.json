@@ -123,6 +123,13 @@
         "audit"
       ],
       "owner": "blocking dependency, secret, licence and workflow audits"
+    },
+    {
+      "file": "dependency-review.yml",
+      "kind": "standalone",
+      "category": 8,
+      "jobs": ["review"],
+      "owner": "dependency review of pull requests"
     }
   ]
 }

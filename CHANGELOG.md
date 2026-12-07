@@ -14,12 +14,31 @@ SCPN Dense Plasma Focus Core — CHANGELOG
 
 ### Added
 
+- Supply-chain and CI hardening: every workflow job starts with the pinned
+  egress-hardening step; the security audit scans every requirements lock
+  with osv-scanner and runs the repository's own Semgrep rules
+  (`.semgrep.yml`) in a digest-pinned container without network; pull
+  requests get a dependency review. `tests/test_ci_hardening.py` keeps the
+  arrangement in place.
+- Lint hooks for YAML (yamllint), Markdown (markdownlint-cli2) and TOML
+  (taplo), and a conventional-commit form check at commit-msg beside the
+  trailer check.
+- The workflow audit expects the hardening step first in the required gate; the dependency-audit test finds the fail-closed step by name; five YAML lines over 160 characters are split without changing what runs.
 - The Zenodo archive of release 0.1.0 in the README and the citation file:
   a DOI badge for the concept DOI `10.5281/zenodo.24909713`, a citation paragraph naming
   the concept and version DOIs, and both DOIs in `CITATION.cff` (`doi` holds
   the concept DOI, as in the group's other cores).
 - The OpenSSF Scorecard badge, now that the Scorecard workflow publishes its
   result.
+
+### Changed
+
+- Markdown and TOML files follow the new linters: table separator rows carry
+  spaces; e-mail addresses are autolinked; the NOTICE title is a heading; pipes
+  inside code in table cells are escaped, so those rows render as one cell;
+  repeated `Added` and `Changed` lists within a release section are one list (no
+  entry changed); TOML comments are aligned (`pyproject.toml`; the data are
+  unchanged).
 
 ## [0.1.0] - 2026-12-06
 
@@ -59,85 +78,6 @@ SCPN Dense Plasma Focus Core — CHANGELOG
   and exercised from outside the checkout by `tools/installed_package_check.py`.
   The aggregate gate now requires four category results, and the build lock
   joins the blocking dependency audit and its policy check.
-
-### Changed
-
-- The README opens with the group's illustrated header image, described by
-  `docs/assets/repo_header.xmp`, carries the Buy Me a Coffee badge beside
-  GitHub Sponsors and closes with the PROTOSCIENCE, ANULUM and Fortis Studio
-  logos. The owner's brand marks are in `docs/assets/brand/` under
-  `LicenseRef-Owner-Supplied-Emblem`, each pinned by SHA-256 in
-  `tests/test_brand_marks.py`. `docs/assets/generate_header.py` no longer
-  writes `repo_header.png`.
-- The development and audit tools move to ruff 0.17.6, mypy 2.4.1, pytest
-  9.2.0, coverage 7.18.0, hypothesis 6.170.29, PyYAML 6.0.4, types-PyYAML
-  6.0.12.20261206, reuse 6.3.0, cyclonedx-bom 9.0.2 and maturin 1.16.0,
-  with every lock regenerated; the code-scanning, Scorecard and Go set-up actions and the
-  reuse and typos hooks move to their newest releases, and the Scorecard
-  workflow publishes its result.
-- The fast-ion-beam chain names the items it computes, (a)–(j) of the
-  TECDOC list; it said (a)–(k), but item (k), the fast-plasma-stream energy,
-  is not computed. The pinch module records why its self-absorption factor
-  reads the review's eq. 47 as `1 + 1e-14 N_i Z / T^3.5` although the
-  equation is printed with the whole numerator over `T^3.5`, and the
-  machine table is cited at its page, p. 87. No value changes.
-- The physical constants state their editions correctly: the module text
-  said exact 2019 SI values were used, but only the Boltzmann constant and
-  the elementary charge are exact. `MU0` is the pre-2019 convention
-  `4 pi x 10^-7` H/m, the proton mass is CODATA 2018, and the molar gas
-  constant is `N_A k` rounded to ten significant figures (about `1.8 x 10^-11`
-  relative low). No value changes; a test binds each edition and offset.
-- `scpn_dense_plasma_focus_core.observability` is now a package with one
-  module per responsibility — vocabulary, catalogue binding, frames, clocks,
-  signals and channels, plan composition, record parsing — behind the
-  unchanged public import path. The 34 public names, canonical plan bytes and
-  refusal behaviour are unchanged.
-- The documentation gate reads only files git would publish, so a
-  git-ignored private tree is never link-checked. Hooks without their own
-  stage list run before a commit and before a push only; commit-msg runs the
-  trailer guard alone.
-- Local and hosted gates check the same cohorts: `conftest.py` joins the
-  typed cohort everywhere, VALIDATION names the full typed cohort (it
-  omitted `benchmarks/`, which CI already checks), and `make validate` and
-  the preflight plan run the workflow audit and the dependency-audit binding
-  check CI runs. A parity test binds the make targets and the preflight plan
-  to the hosted workflows, and an enrollment test maps every tracked file —
-  including the native crate with its integration tests and the benchmarks —
-  to exactly one gated surface.
-
-- Install every CI dependency from hash-locked requirement sets with
-  `--require-hashes`: the development toolchain, the CAD extra, the audit
-  and inventory tools, and the first-party kernel library by source-archive
-  digest at the commit pinned in `pyproject.toml`. `make lock` regenerates
-  the sets; the package itself installs with `--no-deps`. Toolchain, action
-  and interpreter pins move to their newest releases.
-- Native surface documentation is now a compiler gate, not a habit: the crate
-  denies `missing_docs`, `missing_debug_implementations` and `unsafe_code`, and
-  denies rustdoc's broken and private intra-doc links and invalid Rust code
-  blocks. `cargo doc --no-deps` joins the local `rust` target and the hosted
-  `rust` job. Turning the gate on found fifty-five undocumented public struct
-  fields in `rust/src/physics.rs` — every result field of the eight native
-  record types. Each now carries the description its Python-floor counterpart
-  already carried, so the two surfaces say the same thing about the same
-  quantity. No behaviour changes and no value moves.
-
-- The temporary byte-identical copy of the shared library's transcendental
-  kernel (`physics/_transcendental.py`, `rust/src/transcendental.rs`) is
-  retired for the pinned library (ADR 0006): `scpn-reactor-kernels` is the
-  one runtime dependency pinned to a commit object in `pyproject.toml`, the
-  manifest records the same commit, the library's kernel-inventory digest
-  and the consumed kernel in the optional `kernel_library` block enforced by
-  the validator, and declares the excluded domain
-  `shared_physics_geometry_and_numerics_kernels`; `physics/numerics.py`
-  re-exports the library kernels and re-raises their refusals as
-  `NumericsError`; the native crate depends on the library's Rust crate at
-  the same commit. No level-0 value changes; the library's own tests no
-  longer run here. CI installs the package with its pinned dependency;
-  descriptor and inventory regenerated; the envelope fixture regenerated for
-  the new `manifest_sha256` (plan bytes unchanged); the benchmark artefact
-  regenerated on the pinned crate.
-
-### Added
 
 - Device CAD model (`src/scpn_dense_plasma_focus_core/geometry/cad.py`),
   the fifth implemented capability at `computational_prototype` (ADR
@@ -308,6 +248,81 @@ SCPN Dense Plasma Focus Core — CHANGELOG
   permissions; no publication or deployment workflows).
 
 ### Changed
+
+- The README opens with the group's illustrated header image, described by
+  `docs/assets/repo_header.xmp`, carries the Buy Me a Coffee badge beside
+  GitHub Sponsors and closes with the PROTOSCIENCE, ANULUM and Fortis Studio
+  logos. The owner's brand marks are in `docs/assets/brand/` under
+  `LicenseRef-Owner-Supplied-Emblem`, each pinned by SHA-256 in
+  `tests/test_brand_marks.py`. `docs/assets/generate_header.py` no longer
+  writes `repo_header.png`.
+- The development and audit tools move to ruff 0.17.6, mypy 2.4.1, pytest
+  9.2.0, coverage 7.18.0, hypothesis 6.170.29, PyYAML 6.0.4, types-PyYAML
+  6.0.12.20261206, reuse 6.3.0, cyclonedx-bom 9.0.2 and maturin 1.16.0,
+  with every lock regenerated; the code-scanning, Scorecard and Go set-up actions and the
+  reuse and typos hooks move to their newest releases, and the Scorecard
+  workflow publishes its result.
+- The fast-ion-beam chain names the items it computes, (a)–(j) of the
+  TECDOC list; it said (a)–(k), but item (k), the fast-plasma-stream energy,
+  is not computed. The pinch module records why its self-absorption factor
+  reads the review's eq. 47 as `1 + 1e-14 N_i Z / T^3.5` although the
+  equation is printed with the whole numerator over `T^3.5`, and the
+  machine table is cited at its page, p. 87. No value changes.
+- The physical constants state their editions correctly: the module text
+  said exact 2019 SI values were used, but only the Boltzmann constant and
+  the elementary charge are exact. `MU0` is the pre-2019 convention
+  `4 pi x 10^-7` H/m, the proton mass is CODATA 2018, and the molar gas
+  constant is `N_A k` rounded to ten significant figures (about `1.8 x 10^-11`
+  relative low). No value changes; a test binds each edition and offset.
+- `scpn_dense_plasma_focus_core.observability` is now a package with one
+  module per responsibility — vocabulary, catalogue binding, frames, clocks,
+  signals and channels, plan composition, record parsing — behind the
+  unchanged public import path. The 34 public names, canonical plan bytes and
+  refusal behaviour are unchanged.
+- The documentation gate reads only files git would publish, so a
+  git-ignored private tree is never link-checked. Hooks without their own
+  stage list run before a commit and before a push only; commit-msg runs the
+  trailer guard alone.
+- Local and hosted gates check the same cohorts: `conftest.py` joins the
+  typed cohort everywhere, VALIDATION names the full typed cohort (it
+  omitted `benchmarks/`, which CI already checks), and `make validate` and
+  the preflight plan run the workflow audit and the dependency-audit binding
+  check CI runs. A parity test binds the make targets and the preflight plan
+  to the hosted workflows, and an enrollment test maps every tracked file —
+  including the native crate with its integration tests and the benchmarks —
+  to exactly one gated surface.
+
+- Install every CI dependency from hash-locked requirement sets with
+  `--require-hashes`: the development toolchain, the CAD extra, the audit
+  and inventory tools, and the first-party kernel library by source-archive
+  digest at the commit pinned in `pyproject.toml`. `make lock` regenerates
+  the sets; the package itself installs with `--no-deps`. Toolchain, action
+  and interpreter pins move to their newest releases.
+- Native surface documentation is now a compiler gate, not a habit: the crate
+  denies `missing_docs`, `missing_debug_implementations` and `unsafe_code`, and
+  denies rustdoc's broken and private intra-doc links and invalid Rust code
+  blocks. `cargo doc --no-deps` joins the local `rust` target and the hosted
+  `rust` job. Turning the gate on found fifty-five undocumented public struct
+  fields in `rust/src/physics.rs` — every result field of the eight native
+  record types. Each now carries the description its Python-floor counterpart
+  already carried, so the two surfaces say the same thing about the same
+  quantity. No behaviour changes and no value moves.
+
+- The temporary byte-identical copy of the shared library's transcendental
+  kernel (`physics/_transcendental.py`, `rust/src/transcendental.rs`) is
+  retired for the pinned library (ADR 0006): `scpn-reactor-kernels` is the
+  one runtime dependency pinned to a commit object in `pyproject.toml`, the
+  manifest records the same commit, the library's kernel-inventory digest
+  and the consumed kernel in the optional `kernel_library` block enforced by
+  the validator, and declares the excluded domain
+  `shared_physics_geometry_and_numerics_kernels`; `physics/numerics.py`
+  re-exports the library kernels and re-raises their refusals as
+  `NumericsError`; the native crate depends on the library's Rust crate at
+  the same commit. No level-0 value changes; the library's own tests no
+  longer run here. CI installs the package with its pinned dependency;
+  descriptor and inventory regenerated; the envelope fixture regenerated for
+  the new `manifest_sha256` (plan bytes unchanged); the benchmark artefact
+  regenerated on the pinned crate.
 
 - Studio portfolio descriptor schema ratified at version 1.1.0 after
   downstream review, before any consumer adoption (1.0.0 superseded
