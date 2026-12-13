@@ -14,6 +14,12 @@ SCPN Dense Plasma Focus Core — CHANGELOG
 
 ### Added
 
+- `SECURITY-INSIGHTS.yml`, an OpenSSF Security Insights 2.2.0 document of the
+  reporting route, the owner, the licence, the linked policies, the security
+  tools the workflows run and the release distribution points, and
+  `MAINTAINERS.md` with the bus factor (one).
+  `tests/test_security_insights.py` binds every fact the document states to
+  the repository, and the surface table enrols the new file.
 - Supply-chain and CI hardening: every workflow job starts with the pinned
   egress-hardening step; the security audit scans every requirements lock
   with osv-scanner and runs the repository's own Semgrep rules
