@@ -19,5 +19,5 @@ hypothesis==6.170.29
 coverage==7.18.0
 reuse==6.3.0
 PyYAML==6.0.4
-types-PyYAML==6.0.12.20261206
+types-PyYAML==6.0.12.20261217
 maturin==1.16.0
