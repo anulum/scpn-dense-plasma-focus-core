@@ -67,6 +67,8 @@ from scpn_dense_plasma_focus_core.geometry import (
     write_step,
 )
 
+pytestmark = pytest.mark.cad
+
 #: Digest of the reference CAD model record in the pinned back-end
 #: environment (cadquery 2.8.0, OCP 7.9.3.1); a back-end bump re-pins it
 #: as a governed data change (ADR 0009).

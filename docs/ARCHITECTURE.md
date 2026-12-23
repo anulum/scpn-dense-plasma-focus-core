@@ -96,7 +96,7 @@ SCPN-CONTROL ──admitted ControlAction──► independent machine protectio
 | `src/scpn_dense_plasma_focus_core/physics/` | level-0 device physics (Lee model closed forms, composed record) |
 | `src/scpn_dense_plasma_focus_core/geometry/` | device geometry, the tier-G1 3D model and the tier-G2 CAD model on the pinned shared kernels |
 | `docs/DEVICE_3D_MODEL_CONTRACT.md` | producer-owned contract of the exported meshes |
-| `reactor-domain.json` → `kernel_library` | exact pin of `scpn-reactor-kernels` (commit object, kernel-inventory digest, consumed kernels; ADR 0006 and ADR 0007) |
+| `kernel_library` in `reactor-domain.json` | exact pin of `scpn-reactor-kernels` (commit object, kernel-inventory digest, consumed kernels; ADR 0006 and ADR 0007) |
 | `rust/` | optional native kernels (`scpn-dense-plasma-focus-rs`, depending on the library's Rust crate at the pinned commit), bit-exact with the Python floor |
 | `benchmarks/` | standard-conformant benchmark and committed local artefact |
 | `docs/CONTROL_ADAPTER_SPECIFICATION.md` | device-owned adapter contract |

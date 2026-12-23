@@ -20,7 +20,10 @@ from __future__ import annotations
 
 import dataclasses
 import importlib.metadata
+import os
+import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 import pytest
@@ -40,7 +43,6 @@ from installed_package_check import (
     public_path_findings,
     report,
 )
-from scpn_reactor_kernels.errors import CadUnavailableError
 
 from geometry_fixtures import (
     REFERENCE_PINCH_LENGTH_M,
@@ -49,9 +51,23 @@ from geometry_fixtures import (
     reference_geometry,
 )
 from scpn_dense_plasma_focus_core import configuration_from_bytes
-from scpn_dense_plasma_focus_core.geometry import build_device_cad
 
 REPO = Path(__file__).resolve().parents[1]
+REQUEST = """from geometry_fixtures import (
+    REFERENCE_PINCH_LENGTH_M,
+    REFERENCE_PINCH_RADIUS_M,
+    reference_configuration,
+    reference_geometry,
+)
+from scpn_dense_plasma_focus_core.geometry import build_device_cad
+
+build_device_cad(
+    reference_configuration(),
+    reference_geometry(),
+    REFERENCE_PINCH_RADIUS_M,
+    REFERENCE_PINCH_LENGTH_M,
+)
+"""
 
 
 def test_layout_accepts_an_installed_package_with_its_marker(tmp_path: Path) -> None:
@@ -98,11 +114,13 @@ def test_configuration_document_is_canonical() -> None:
     assert configuration.canonical_bytes() == CONFIGURATION_DOCUMENT
 
 
+@pytest.mark.cad
 def test_cad_mode_builds_a_model_where_the_back_end_exists() -> None:
     """With the CAD extra installed, the cad mode has no findings."""
     assert public_path_findings("cad") == []
 
 
+@pytest.mark.cad
 def test_base_mode_reports_a_present_cad_back_end() -> None:
     """The base environment must not carry the CAD extra."""
     assert public_path_findings("base") == [
@@ -110,28 +128,107 @@ def test_base_mode_reports_a_present_cad_back_end() -> None:
     ]
 
 
-def test_base_mode_passes_when_the_back_end_is_absent(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Without cadquery the CAD request fails as documented and base passes."""
-    monkeypatch.setitem(sys.modules, "cadquery", None)
-    assert public_path_findings("base") == []
+def linked_packages(target: Path, *names: str) -> None:
+    """Link installed distributions into a directory that holds nothing else.
+
+    Parameters
+    ----------
+    target
+        Empty directory that becomes the only package path.
+    *names
+        Distributions installed in this interpreter; every top-level entry
+        of each is linked.
+    """
+    site = [sysconfig.get_path("purelib")]
+    for name in names:
+        (distribution,) = importlib.metadata.distributions(name=name, path=site)
+        entries = {
+            Path(file).parts[0]
+            for file in distribution.files or []
+            if not Path(file).parts[0].startswith((".", "__pycache__"))
+        }
+        for entry in entries:
+            (target / entry).symlink_to(Path(str(distribution.locate_file(entry))))
 
 
-def test_absent_cad_back_end_raises_the_documented_error(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """build_device_cad lets CadUnavailableError through, as documented."""
-    monkeypatch.setitem(sys.modules, "cadquery", None)
-    with pytest.raises(CadUnavailableError, match="optional CAD back-end"):
-        build_device_cad(
-            reference_configuration(),
-            reference_geometry(),
-            REFERENCE_PINCH_RADIUS_M,
-            REFERENCE_PINCH_LENGTH_M,
+def run_without_back_end(
+    tmp_path: Path, *arguments: str
+) -> subprocess.CompletedProcess[str]:
+    """Run one script in an interpreter that has the package but no CAD back-end.
+
+    The process starts without site-packages and sees only this package, the
+    kernel library and the coverage tool, so a CAD request meets a back-end
+    that is not installed.
+
+    Parameters
+    ----------
+    tmp_path
+        Directory of the test, which receives the package path.
+    *arguments
+        The script and its arguments.
+
+    Returns
+    -------
+    subprocess.CompletedProcess[str]
+        Exit status and output of the process.
+    """
+    packages = tmp_path / "packages"
+    packages.mkdir()
+    linked_packages(
+        packages, "scpn-reactor-kernels", "coverage", "scpn-dense-plasma-focus-core"
+    )
+    if not (packages / "scpn_dense_plasma_focus_core").exists():
+        (packages / "scpn_dense_plasma_focus_core").symlink_to(
+            REPO / "src" / "scpn_dense_plasma_focus_core"
         )
+    environment = {
+        name: os.environ[name]
+        for name in ("PATH", "COVERAGE_PROCESS_CONFIG")
+        if name in os.environ
+    }
+    environment["PYTHONPATH"] = os.pathsep.join([str(packages), str(REPO / "tests")])
+    start = (
+        "import coverage, runpy, sys; coverage.process_startup(); "
+        "sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')"
+    )
+    return subprocess.run(
+        [sys.executable, "-S", "-c", start, *arguments],
+        cwd=REPO,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
 
 
+def test_base_mode_passes_where_the_back_end_is_not_installed(tmp_path: Path) -> None:
+    """Without the back-end the CAD request fails as documented and base passes."""
+    checkout = tmp_path / "another-checkout"
+    checkout.mkdir()
+    done = run_without_back_end(
+        tmp_path,
+        str(REPO / "tools" / "installed_package_check.py"),
+        "--mode",
+        "base",
+        "--checkout",
+        str(checkout),
+    )
+    assert (done.returncode, done.stderr) == (0, "")
+    assert done.stdout == "installed-package: PASS base\n"
+
+
+def test_absent_cad_back_end_raises_the_documented_error(tmp_path: Path) -> None:
+    """build_device_cad lets CadUnavailableError through, as documented."""
+    request = tmp_path / "request.py"
+    request.write_text(REQUEST, encoding="utf-8")
+    done = run_without_back_end(tmp_path, str(request))
+    assert done.returncode == 1
+    (error,) = [row for row in done.stderr.splitlines() if "UnavailableError: " in row]
+    assert error.startswith("scpn_reactor_kernels.errors.CadUnavailableError: ")
+    assert "optional CAD back-end" in error
+
+
+@pytest.mark.cad
 def test_check_from_the_checkout_fails(capsys: pytest.CaptureFixture[str]) -> None:
     """Run from the source tree, the check refuses the checkout import."""
     findings = check_installed("cad", REPO)

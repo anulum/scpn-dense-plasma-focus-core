@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import os
 import shutil
 import subprocess
 import sys
@@ -76,15 +78,14 @@ def repository(tmp_path: Path) -> Path:
 @pytest.mark.parametrize("explicit", [True, False])
 def test_actual_policy_is_accepted(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     *,
     explicit: bool,
 ) -> None:
     """The real whole workflow chain passes through both CLI entry forms."""
     root = repository(tmp_path)
-    monkeypatch.chdir(root)
-    assert main([str(root)] if explicit else []) == 0
+    with contextlib.chdir(root):
+        assert main([str(root)] if explicit else []) == 0
     assert "PASS complete blocking lock audits" in capsys.readouterr().out
 
 
@@ -93,6 +94,9 @@ def test_actual_policy_is_accepted(
     [
         ("ci.yml", "  push:", "  push:\n    paths: [rust/**]"),
         ("ci.yml", "  push:", "  workflow_call:"),
+        ("ci.yml", "    branches: [main]", "    branches: [release]"),
+        ("ci.yml", "    branches: [main]", "    branches-ignore: [main]"),
+        ("ci.yml", "  pull_request:", "  pull_request:\n    branches: [main]"),
         ("ci.yml", "  security-audit:\n", "  security-audit:\n    if: false\n"),
         (
             "ci.yml",
@@ -177,13 +181,20 @@ def test_missing_workflow_is_refused(tmp_path: Path) -> None:
     assert main([str(root)]) == 1
 
 
-def test_missing_git_is_refused(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """An environment with no Git cannot report a complete tracked-lock audit."""
+def test_missing_git_is_refused(tmp_path: Path) -> None:
+    """A process that finds no Git cannot report a complete tracked-lock audit."""
     root = repository(tmp_path)
-    monkeypatch.setenv("PATH", str(tmp_path / "absent-bin"))
-    assert main([str(root)]) == 1
+    tool = REPO / "tools" / "check_dependency_audits.py"
+    completed = subprocess.run(
+        [sys.executable, "-B", str(tool), str(root)],
+        env={**os.environ, "PATH": str(tmp_path / "absent-bin")},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+    assert completed.returncode == 1
+    assert "Git executable is unavailable" in completed.stdout + completed.stderr
 
 
 @pytest.mark.parametrize("content", ["jobs: [", "jobs: null", "on: push"])
@@ -257,7 +268,7 @@ def test_public_guard_clis_refuse_gate_overrides(
     assert before in text
     path.write_text(text.replace(before, after, 1))
     # Only the maintained guard names and this interpreter form the argv; no shell.
-    completed = subprocess.run(  # noqa: S603
+    completed = subprocess.run(
         [sys.executable, "-B", str(REPO / "tools" / checker), str(root)],
         capture_output=True,
         text=True,
@@ -275,7 +286,7 @@ def test_public_guard_clis_accept_actual_gate(tmp_path: Path, checker: str) -> N
     """Both executable guards accept the same maintained full workflow tree."""
     root = repository(tmp_path)
     # The parametrized entry points are the two maintained guard files; no shell.
-    completed = subprocess.run(  # noqa: S603
+    completed = subprocess.run(
         [sys.executable, "-B", str(REPO / "tools" / checker), str(root)],
         capture_output=True,
         text=True,
@@ -299,7 +310,7 @@ def test_both_clis_refuse_a_script_that_forces_shell_success(tmp_path: Path) -> 
     )
     workflow = yaml.safe_load(path.read_text())
     # Execute the task-owned YAML block with fixed Bash flags in the owned fixture.
-    shell = subprocess.run(  # noqa: S603
+    shell = subprocess.run(
         [
             "/usr/bin/bash",
             "--noprofile",
@@ -322,7 +333,7 @@ def test_both_clis_refuse_a_script_that_forces_shell_success(tmp_path: Path) -> 
     assert shell.returncode == 0
     for checker in ("audit_workflows.py", "check_dependency_audits.py"):
         # These are the two maintained guard files, using this interpreter directly.
-        checked = subprocess.run(  # noqa: S603
+        checked = subprocess.run(
             [sys.executable, "-B", str(REPO / "tools" / checker), str(root)],
             capture_output=True,
             text=True,
@@ -377,7 +388,7 @@ def test_actual_bash_gate_requires_every_category_success(
         if step.get("name") == "Fail closed on any category result"
     )["run"]
     # The command is the maintained YAML run block, never user-supplied shell text.
-    completed = subprocess.run(  # noqa: S603
+    completed = subprocess.run(
         [
             "/usr/bin/bash",
             "--noprofile",

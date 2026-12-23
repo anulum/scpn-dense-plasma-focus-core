@@ -86,8 +86,10 @@ def _geometry_factors(
 
     Parameters
     ----------
-    anode_radius_m, cathode_radius_m
-        Positive electrode radii in metres, with the cathode outside the anode.
+    anode_radius_m
+        Positive anode radius in metres.
+    cathode_radius_m
+        Cathode radius in metres; larger than the anode radius.
     log_radius_ratio
         Exact deterministic ``ln(b/a)`` returned by bank normalisation.
     mass_density_kg_m3

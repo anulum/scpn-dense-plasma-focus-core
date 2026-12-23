@@ -47,6 +47,7 @@
       "category": 4,
       "jobs": [
         "run",
+        "versions",
         "rust",
         "cad"
       ],
@@ -113,7 +114,7 @@
       "jobs": [
         "validate"
       ],
-      "owner": "documentation and link validation"
+      "owner": "documentation site, links, accessibility and change fragments"
     },
     {
       "file": "reusable-security-audit.yml",

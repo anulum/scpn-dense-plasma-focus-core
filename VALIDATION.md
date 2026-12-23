@@ -19,8 +19,10 @@ followed by the evidence record of each implemented capability.
 | --- | --- | --- |
 | Lint | `ruff check .` | all Python under `src/`, `tools/`, and `tests/` |
 | Format | `ruff format --check .` | same scope |
+| Docstrings | `pydoclint src tools tests benchmarks conftest.py` | every documented parameter agrees with its signature |
 | Typing | `mypy --strict src tools tests benchmarks conftest.py` | zero errors, strict mode |
-| Tests + coverage | `pytest -q --cov=src --cov=tools --cov-branch --cov-fail-under=100` | 100 % statement and branch coverage of `src/` and `tools/` |
+| Second type checker | `basedpyright` | zero errors on the same files |
+| Tests + coverage | `pytest -q --cov=src --cov=tools --cov-branch --cov-fail-under=100` | 100 % statement and branch coverage of `src/` and `tools/`, in random order, with warnings as errors |
 | Domain manifest | `python3 tools/validate_reactor_domain.py reactor-domain.json` | schema, registry version/digest, exact configuration set, capability inventory shape and ceiling rule, safety boundary |
 | Studio descriptor | `python3 tools/derive_studio_descriptor.py --check` | committed descriptor byte-identical to a fresh derivation |
 | Capability inventory | `python3 tools/generate_capability_inventory.py --check` | committed inventory byte-identical to a fresh generation |
@@ -30,7 +32,13 @@ followed by the evidence record of each implemented capability.
 | Dependency-audit binding | `python3 tools/check_dependency_audits.py` | tracked lock inventory, exact audit and install commands, unconditional required execution |
 | Installed wheel (CI only) | `python -I tools/installed_package_check.py --mode base\|cad --checkout <checkout>` in clean environments holding the built wheel with the kernel library (base) or with the CAD extra (cad) | package imported from site-packages, `py.typed` shipped, metadata version and kernel requirement, configuration and geometry round trip, deterministic level-0 record (anchor row) and device model; base must raise `CadUnavailableError` for a CAD request, cad must build a STEP model |
 | Documentation | `python3 tools/preflight.py --only docs` | UTF-8 readability and local-link integrity of every Markdown file, including angle-bracket destinations with spaces |
+| Documentation site | `mkdocs build --strict --clean` | every page of `docs/` builds without a warning |
+| Site links | `lychee --offline --include-fragments` | every internal link and anchor of the built site |
+| Change fragments | `towncrier build --draft --version check` | every fragment in `changelog.d/` renders |
 | Orchestrated | `python3 tools/preflight.py` | fail-closed run of all gates above |
+
+`make accessibility` checks every built page against WCAG 2.2 AA with axe. It
+needs Node.js and Chrome and is not part of the preflight; `docs.yml` runs it.
 
 ## Workflow gates
 
@@ -55,9 +63,10 @@ verifies locally and in hosted CI.
 | `codeql.yml` | Python code scanning |
 | `reusable-security-audit.yml` | blocking dependency, secret, licence and workflow audits |
 | `security-audit.yml` | weekly and manual invocation of the shared security category |
-| `docs.yml` | strict documentation and link validation, no deployment |
+| `docs.yml` | documentation site, links, accessibility and change fragments, no deployment |
 | `sbom.yml` | reproducible dependency inventory, no release |
 | `scorecard.yml` | read-only supply-chain analysis |
+| `dependency-review.yml` | dependency changes of pull requests |
 
 The documentation gate checks both relative and absolute local destinations.
 Angle delimiters are removed before URI recognition and file resolution;

@@ -37,15 +37,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Final
 
-ROOT: Final = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-
-from scpn_dense_plasma_focus_core.physics import (  # noqa: E402
+from scpn_dense_plasma_focus_core.physics import (
     beam_target_yield,
     fast_ion_beam,
     pinch_radiation,
     slug_relations,
 )
+
+ROOT: Final = Path(__file__).resolve().parents[1]
 
 SCHEMA: Final = "scpn-dense-plasma-focus-core.level0-physics-benchmark.v1"
 ANODE_RADIUS_M: Final = 0.05

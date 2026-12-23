@@ -32,6 +32,7 @@ LOCKS: Final = frozenset(
         "requirements-build.txt",
         "requirements-kernels.txt",
         "rust/Cargo.lock",
+        ".github/web-checks/package-lock.json",
     }
 )
 AUDITS: Final = {
@@ -40,6 +41,16 @@ AUDITS: Final = {
         "-r requirements-cad.txt -r requirements-audit.txt -r requirements-build.txt"
     ),
     "Rust dependency vulnerability audit": "cargo +1.98.0 audit --file rust/Cargo.lock",
+    "Known-vulnerability scan of every lock (OSV)": (
+        '"$(go env GOPATH)/bin/osv-scanner" scan source '
+        "-L requirements.txt:requirements-audit.txt "
+        "-L requirements.txt:requirements-build.txt "
+        "-L requirements.txt:requirements-cad.txt "
+        "-L requirements.txt:requirements-dev.txt "
+        "-L .github/web-checks/package-lock.json "
+        "-L rust/Cargo.lock "
+        "-L requirements.txt:requirements-kernels.txt"
+    ),
     "Install pinned Rust audit tooling": (
         "rustup toolchain install 1.98.0 --profile minimal\n"
         "cargo +1.98.0 install cargo-audit --version 0.22.2 --locked"
@@ -47,13 +58,19 @@ AUDITS: Final = {
 }
 
 
+EVERY_MAIN_PUSH = (None, {"branches": ["main"]})
+"""Push triggers that leave out no commit of the main branch."""
+
+
 def _workflow_errors(ci: dict[Any, Any], security: dict[str, Any]) -> list[str]:
     """Check event, required-gate and command semantics of parsed workflows.
 
     Parameters
     ----------
-    ci, security
-        YAML mappings from the maintained coordinator and audit category.
+    ci
+        YAML mapping of the maintained coordinator.
+    security
+        YAML mapping of the audit category.
 
     Returns
     -------
@@ -64,7 +81,10 @@ def _workflow_errors(ci: dict[Any, Any], security: dict[str, Any]) -> list[str]:
     triggers = ci.get(True, ci.get("on"))
     if not isinstance(triggers, dict):
         return ["push and pull-request audit trigger mapping is required"]
-    if any(triggers.get(event) is not None for event in ("push", "pull_request")):
+    if (
+        triggers.get("push") not in EVERY_MAIN_PUSH
+        or triggers.get("pull_request") is not None
+    ):
         errors.append("main push and pull-request audits must not have trigger filters")
     if not {"push", "pull_request"}.issubset(triggers):
         errors.append("push and pull-request audit triggers are required")
@@ -115,7 +135,7 @@ def audit(root: Path) -> list[str]:
     try:
         # The executable resolves from PATH; Git arguments are fixed and no shell runs.
         tracked = (
-            subprocess.check_output(  # noqa: S603
+            subprocess.check_output(
                 [git, "ls-files", "-z"], cwd=root, stderr=subprocess.DEVNULL
             )
             .decode()

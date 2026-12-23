@@ -1,0 +1,38 @@
+{
+  "@context": "https://w3id.org/codemeta/3.0",
+  "type": "SoftwareSourceCode",
+  "name": "SCPN Dense Plasma Focus Core",
+  "description": "Governed device-family repository for the dense-plasma-focus configuration within the SCPN Reactor Systems Research Group. Evidence maturity computational_prototype: a validated device configuration model, diagnostic and clock semantics aligned with the SCPN Phase Orchestrator observability catalogue, level-0 device physics (closed forms of the Lee model: bank normalisation, axial and radial characteristic quantities, pinch-phase terms, fast-ion-beam chain and neutron estimates, anchored to its table of twelve fitted machines), and tessellated and B-rep device models with STL, glTF and STEP exports. All parameter sets are synthetic; no real machine is described, and the claim inventory is empty.",
+  "author": [
+    {
+      "type": "Person",
+      "id": "https://orcid.org/0009-0009-3560-0851",
+      "givenName": "Miroslav",
+      "familyName": "Šotek",
+      "email": "protoscience@anulum.li",
+      "affiliation": {
+        "type": "Organization",
+        "name": "ANULUM"
+      }
+    }
+  ],
+  "license": "https://spdx.org/licenses/AGPL-3.0-or-later",
+  "keywords": [
+    "dense plasma focus",
+    "plasma focus",
+    "pulsed power",
+    "fusion energy",
+    "plasma physics",
+    "control systems architecture"
+  ],
+  "version": "0.1.0",
+  "identifier": "https://doi.org/10.5281/zenodo.24909713",
+  "codeRepository": "https://github.com/anulum/scpn-dense-plasma-focus-core",
+  "issueTracker": "https://github.com/anulum/scpn-dense-plasma-focus-core/issues",
+  "programmingLanguage": [
+    "Python",
+    "Rust"
+  ],
+  "developmentStatus": "https://www.repostatus.org/#wip",
+  "url": "https://github.com/anulum/scpn-dense-plasma-focus-core"
+}

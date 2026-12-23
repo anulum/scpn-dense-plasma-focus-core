@@ -10,8 +10,10 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -137,7 +139,7 @@ def history(tmp_path: Path) -> Path:
         VALID_MESSAGE,
         "fix: old commit without trailers\n",
         VALID_MESSAGE.replace("feat: add", "feat: extend"),
-        f"docs: vendor seat\n\nSeat: claude-09bd\n{REQUIRED_AUTHORSHIP_LINE}\n",
+        f"docs: vendor seat\n\nSeat: claude-1\n{REQUIRED_AUTHORSHIP_LINE}\n",
     ]
     for index, message in enumerate(messages):
         (tmp_path / "file.txt").write_text(str(index), encoding="utf-8")
@@ -193,13 +195,19 @@ def test_option_like_range_is_refused(history: Path) -> None:
         audit_range("--output=/tmp/x", history)
 
 
-def test_range_audit_fails_closed_without_git(
-    history: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Without a git executable the audit is an error, never a pass."""
-    monkeypatch.setenv("PATH", str(history / "no-bin"))
-    with pytest.raises(RangeAuditError, match="git executable not found"):
-        audit_range("HEAD", history)
+def test_range_audit_fails_closed_without_git(history: Path) -> None:
+    """In a process that finds no git the audit is an error, never a pass."""
+    tool = Path(__file__).resolve().parents[1] / "tools" / "check_commit_trailers.py"
+    completed = subprocess.run(
+        [sys.executable, str(tool), "--audit-range", "HEAD"],
+        cwd=history,
+        env={**os.environ, "PATH": str(history / "no-bin")},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 2
+    assert "git executable not found" in completed.stderr
 
 
 def test_message_file_and_range_are_exclusive(tmp_path: Path) -> None:
