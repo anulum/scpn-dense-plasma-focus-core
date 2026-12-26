@@ -15,7 +15,7 @@ ruff==0.17.8
 mypy==2.5.0
 pytest==9.2.0
 pytest-cov==7.1.0
-hypothesis==6.178.0
+hypothesis==6.179.0
 coverage==7.18.0
 reuse==6.3.0
 PyYAML==6.0.5
@@ -26,4 +26,4 @@ pytest-randomly==5.1.0
 mkdocs==1.6.1
 mkdocs-material==9.8.3
 towncrier==26.9.0
-maturin==1.17.0
+maturin==1.17.1
