@@ -193,12 +193,22 @@ fn every_kernel_meets_the_published_equations() {
     assert_eq!(lines, 24);
 }
 
+/// The next number above a positive one; `f64::next_up` came with Rust 1.86.
+fn above(value: f64) -> f64 {
+    f64::from_bits(value.to_bits() + 1)
+}
+
+/// The next number below a positive one; `f64::next_down` came with Rust 1.86.
+fn below(value: f64) -> f64 {
+    f64::from_bits(value.to_bits() - 1)
+}
+
 #[test]
 fn both_ends_of_the_scaling_belong_to_it() {
     for current in [1.0e5, 1.0e6] {
         assert!(scaling_law_yield(current).is_ok());
     }
-    for current in [1.0e5_f64.next_down(), 1.0e6_f64.next_up()] {
+    for current in [below(1.0e5), above(1.0e6)] {
         let refusal = scaling_law_yield(current).unwrap_err();
         assert_eq!(
             refusal.to_string(),
