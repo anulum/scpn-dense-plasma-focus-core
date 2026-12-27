@@ -19,35 +19,35 @@ resistance ``R = 1290 Z zf / (pi rp^2 T^(3/2))`` (eq. 40), the Joule power
 T^(1/2) Z^3`` (eq. 42), the line loss ``-4.6e-31 N_i^2 Z Z_n^4 pi rp^2 zf
 / T`` (eq. 44), the photonic excitation number ``M = 1.66e-15 rp
 Z_n^(1/2) N_i / (Z T^1.5)`` with ``T`` in eV (eq. 46), the self-absorption
-factor ``A = A2^(1 + M)``, ``A1 = 1 + 1e-20 N_i Z / T^3.5``, ``A2 = 1 / A1``
-(eq. 47, ``T`` in eV). The review prints the coefficient ``1e-14`` and says
-"T in eV, rest in SI units" between eqs. 46 and 47. That holds for eq. 46
-alone: eq. 47 counts ions per cubic centimetre, so the coefficient is
-``1e-20`` for ``N_i`` per cubic metre. Two independent reasons say so. The
-constant of eq. 48 was chosen for the smoothest transition from volumetric
-to surface emission (p. 328), and only with ``1e-20`` are the two powers
-nearly equal where ``A`` falls to ``1/e``; with ``1e-14`` they differ by a
-factor of a million. And ``A1 - 1`` is the ratio of collisional to
-radiative decay of a resonance line, whose usual two-level estimate gives
-``1e-14`` for electrons per cubic centimetre. The review prints
-``A1 = ((1 + 1e-14 N_i Z) / (T^3.5))``; taken literally that gives
-``A1 = T^-3.5`` with no plasma at all and an absorption factor above one,
-against the review's own statement on the same page that the factor falls
-from 1 (no absorption) towards ``1/e``. The form implemented here is the
-only reading consistent with that
-statement. The surface-emission line loss ``-4.62e-16 Z^(1/2) Z_n^3.5 rp
-zf T^4`` that replaces the volumetric term once ``A`` falls to ``1/e``
-(eq. 48 and the text after it); an absorption factor below the smallest
-normal double is reported as exactly zero (fully absorbed) instead of
-being refused, since the surface term then applies. Honest limit
-recorded in the evidence
-record: the review's tabulated pinch temperatures and densities are
-outputs of the integrated code at the end of the pinch phase and are not
-reproduced by eqs. (41) and (43) evaluated at the tabulated minimum
-radius and fill (a hand check gives factors of about 3 and 5), so these
-quantities carry no printed anchor; their tests are identities and
-scalings. The real-exponent power of eq. (47) uses the vendored
-deterministic kernel.
+factor ``A = A2^(1 + M)``, ``A1 = 1 + 1e-20 N_i Z / T^3.5``, ``A2 = 1 /
+A1`` (eq. 47, ``T`` in eV). The review prints the coefficient ``1e-14``
+and says "T in eV, rest in SI units" between eqs. 46 and 47. That holds
+for eq. 46 alone: eq. 47 is read here with ions per cubic centimetre, a
+unit that the review does not print for it, so the coefficient is
+``1e-20`` for ``N_i`` per cubic metre. Two independent reasons support
+this reading. The constant of eq. 48 was chosen for the smoothest
+transition from volumetric to surface emission (p. 328), and only with
+``1e-20`` are the two powers of a neon column nearly equal, within 6 %,
+where ``A`` falls to ``1/e``; with ``1e-14`` they differ by a factor of a
+million. And ``A1 - 1`` is the ratio of collisional to radiative decay of
+a resonance line, whose usual two-level estimate gives ``1e-14`` for
+electrons per cubic centimetre. The review prints ``A1 = ((1 + 1e-14 N_i
+Z) / (T^3.5))``; taken literally that gives ``A1 = T^-3.5`` with no plasma
+at all and an absorption factor above one, against the review's own
+statement on the same page that the factor falls from 1 (no absorption)
+towards ``1/e``. The form implemented here is the only reading consistent
+with that statement. The surface-emission line loss ``-4.62e-16 Z^(1/2)
+Z_n^3.5 rp zf T^4`` that replaces the volumetric term once ``A`` falls to
+``1/e`` (eq. 48 and the text after it); an absorption factor below the
+smallest normal double is reported as exactly zero (fully absorbed)
+instead of being refused, since the surface term then applies. Honest
+limit recorded in the evidence record: the review's tabulated pinch
+temperatures and densities are outputs of the integrated code at the end
+of the pinch phase and are not reproduced by eqs. (41) and (43) evaluated
+at the tabulated minimum radius and fill (a hand check gives factors of
+about 3 and 5), so these quantities carry no printed anchor; their tests
+are identities and scalings. The real-exponent power of eq. (47) uses the
+vendored deterministic kernel.
 """
 
 from __future__ import annotations
@@ -80,7 +80,7 @@ LINE_COEFFICIENT: Final = 4.6e-31
 #: Photonic excitation coefficient of eq. (46), ``T`` in eV.
 EXCITATION_COEFFICIENT: Final = 1.66e-15
 #: Self-absorption coefficient of eq. (47), ``T`` in eV, ions per cubic metre;
-#: printed as ``1e-14`` for ions per cubic centimetre.
+#: printed as ``1e-14``, read here for ions per cubic centimetre.
 ABSORPTION_COEFFICIENT: Final = 1.0e-20
 #: Surface-emission coefficient of eq. (48), SI.
 SURFACE_EMISSION_COEFFICIENT: Final = 4.62e-16
@@ -237,7 +237,8 @@ class PinchRadiation:
     photonic_excitation_number
         ``M`` of eq. (46).
     absorption_factor
-        ``A`` of eq. (47) in ``(0, 1]``.
+        ``A`` of eq. (47) in ``[0, 1]``; exactly zero where the exponential of
+        an opaque column falls below the smallest normal number.
     surface_line_power_w
         Eq. (48); negative.
     effective_line_power_w

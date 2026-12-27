@@ -169,7 +169,7 @@ What is exercised, all under the 100 % statement-and-branch coverage gate
   branches (dense columns with `A` below `1/e` and exactly zero and the
   surface term; a neon pinch at 210 eV and a tenuous column with `A > 1/e` and
   the scaled volumetric term); the volumetric and the surface power of a neon column
-  within 10 % of each other where `A` falls to `1/e`, the smooth transition
+  within 6 % of each other where `A` falls to `1/e`, the smooth transition
   for which the source chose the constant of eq. 48; `A` monotone in density;
   `T ∝ I^2`. No printed anchor: the
   tabulated `Tpinch` and `ni` are outputs of the integrated code and are

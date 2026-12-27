@@ -174,13 +174,13 @@ def test_an_opaque_column_uses_the_surface_term(
     )
 
 
-def test_volumetric_and_surface_emission_meet_at_the_transition() -> None:
+def test_volumetric_and_surface_emission_nearly_agree_at_the_transition() -> None:
     """The constant of eq. (48) was chosen for a smooth transition between both.
 
     The review says so on p. 328. Where ``A`` falls to ``1/e``, the two terms of
-    a neon column are therefore nearly equal. That holds only when eq. (47)
-    counts ions per cubic centimetre; per cubic metre they differ by a factor of
-    a million.
+    a neon column are therefore nearly equal, here within 6 %. That holds only
+    when eq. (47) counts ions per cubic centimetre; per cubic metre they differ
+    by a factor of a million.
     """
     transparent, opaque = 1.0e15, 1.0e25
     while opaque / transparent > 1.0 + 1.0e-9:
@@ -192,7 +192,7 @@ def test_volumetric_and_surface_emission_meet_at_the_transition() -> None:
     before, after = neon_at(transparent), neon_at(opaque)
     assert before.absorption_factor == pytest.approx(INV_E, rel=1.0e-6)
     assert before.effective_line_power_w == pytest.approx(
-        after.effective_line_power_w, rel=0.1
+        after.effective_line_power_w, rel=0.06
     )
 
 

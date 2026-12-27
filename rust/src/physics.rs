@@ -45,7 +45,7 @@ pub const LINE_COEFFICIENT: f64 = 4.6e-31;
 /// Photonic excitation coefficient of eq. (46), `T` in eV.
 pub const EXCITATION_COEFFICIENT: f64 = 1.66e-15;
 /// Self-absorption coefficient of eq. (47), `T` in eV, ions per cubic metre;
-/// printed as `1e-14` for ions per cubic centimetre.
+/// printed as `1e-14`, read here for ions per cubic centimetre.
 pub const ABSORPTION_COEFFICIENT: f64 = 1.0e-20;
 /// Surface-emission coefficient of eq. (48), SI.
 pub const SURFACE_EMISSION_COEFFICIENT: f64 = 4.62e-16;
@@ -319,7 +319,8 @@ pub struct PinchRadiation {
     pub line_power_w: f64,
     /// `M` of eq. (46).
     pub photonic_excitation_number: f64,
-    /// `A` of eq. (47) in `(0, 1]`.
+    /// `A` of eq. (47) in `[0, 1]`; exactly zero where the exponential of an
+    /// opaque column falls below the smallest normal number.
     pub absorption_factor: f64,
     /// Eq. (48); negative.
     pub surface_line_power_w: f64,
