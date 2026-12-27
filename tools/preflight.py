@@ -10,7 +10,8 @@
 
 The gate plan mirrors ``VALIDATION.md``: lint, formatting, security rules,
 import contracts, declared dependencies, breaking API changes, strict typing,
-tests with complete statement and branch coverage, the reactor-domain
+tests with complete statement and branch coverage and with every annotation
+checked at run time, the reactor-domain
 validator (with the portfolio map cross-check when the canonical map is
 present), descriptor and inventory drift checks, REUSE licensing lint,
 workflow lint, the workflow modularity guard, and documentation
@@ -308,6 +309,15 @@ def build_gate_plan(root: Path) -> list[tuple[str, list[str] | None]]:
                 "--cov=tools",
                 "--cov-branch",
                 "--cov-fail-under=100",
+            ],
+        ),
+        (
+            "runtime-types",
+            [
+                str(bin_dir / "pytest"),
+                "-q",
+                "--typeguard-packages=scpn_dense_plasma_focus_core",
+                "--typeguard-collection-check-strategy=ALL_ITEMS",
             ],
         ),
         ("reactor-domain", validate),

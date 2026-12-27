@@ -65,6 +65,7 @@ typecheck:
 
 test:
 	$(VENV)/pytest -q --cov=src --cov=tools --cov-branch --cov-fail-under=100
+	$(VENV)/pytest -q --typeguard-packages=scpn_dense_plasma_focus_core --typeguard-collection-check-strategy=ALL_ITEMS
 
 validate:
 	$(PYTHON) tools/validate_reactor_domain.py reactor-domain.json

@@ -229,7 +229,7 @@ Every gate currently active in this repository is listed in
 ```bash
 make lint        # ruff, pydoclint, bandit, import contracts, declared dependencies
 make typecheck   # mypy --strict and basedpyright
-make test        # pytest with 100 % statement and branch coverage
+make test        # pytest with 100 % statement and branch coverage, then with runtime type checks
 make validate    # domain manifest, descriptor, inventory, workflow and public API checks
 make links       # strict documentation site and its internal links
 make changelog   # change fragments render
