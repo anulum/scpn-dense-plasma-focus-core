@@ -193,6 +193,11 @@ def diode_voltage_rule(peak_induced_voltage_v: float, multiplier: float = 3.0) -
     ------
     DeviceConfigurationError
         If either value is non-finite or non-positive.
+
+    Examples
+    --------
+    >>> diode_voltage_rule(30000.0)
+    90000.0
     """
     require_positive("peak_induced_voltage_v", peak_induced_voltage_v)
     require_positive("multiplier", multiplier)

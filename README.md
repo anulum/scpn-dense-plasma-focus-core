@@ -207,7 +207,9 @@ quarter period of the bank circuit:
 ```
 
 `tests/test_readme_quick_start.py` runs this example and compares its output
-with the text above.
+with the text above. The tutorial
+[`docs/tutorials/small-plasma-focus.md`](docs/tutorials/small-plasma-focus.md) continues
+from here to the complete level-0 record.
 
 ## Architecture
 

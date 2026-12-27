@@ -153,6 +153,11 @@ def scaling_law_applies(pinch_current_a: float) -> bool:
     ------
     DeviceConfigurationError
         If the current is non-finite or non-positive.
+
+    Examples
+    --------
+    >>> scaling_law_applies(3.0e5), scaling_law_applies(1.5e6)
+    (True, False)
     """
     require_positive("pinch_current_a", pinch_current_a)
     low, high = SCALING_RANGE_A
@@ -177,6 +182,11 @@ def scaling_law_yield(pinch_current_a: float) -> float:
     ------
     DeviceConfigurationError
         If the current is non-finite, non-positive or outside the range.
+
+    Examples
+    --------
+    >>> print(f"{scaling_law_yield(3.0e5):.2e} neutrons")
+    9.27e+08 neutrons
     """
     if not scaling_law_applies(pinch_current_a):
         low, high = SCALING_RANGE_A
