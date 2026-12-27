@@ -216,6 +216,14 @@ What is exercised, all under the 100 % statement-and-branch coverage gate
   identical operation order; `tests/test_physics_native_parity.py`
   compares float64 bit patterns of every field of every model on the four
   anchor rows and on both self-absorption branches, plus the refusal paths.
+- **Reference values**: `tools/make_physics_reference.py` evaluates the
+  equations a second time with sixty decimal digits and imports nothing of
+  the package. `tests/test_physics_reference.py` and
+  `rust/tests/physics_reference.rs` read the same table and allow
+  thirty-two units in the last place. Within rounding of the transition at
+  `A = 1/e` the code and the exact equations can take different line
+  terms, which differ by about 6 % there for neon, so the table holds no
+  row on the transition.
 - **Benchmark**: `benchmarks/level0_physics.py` per the ecosystem
   benchmark standard; results in `docs/benchmarks.md` and the committed
   local artefact `benchmarks/results/level0_physics.local.json`.

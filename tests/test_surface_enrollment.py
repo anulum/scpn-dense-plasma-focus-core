@@ -84,6 +84,7 @@ SURFACES: tuple[Surface, ...] = (
             "rust/pyproject.toml",
             "rust/src/*.rs",
             "rust/tests/*.rs",
+            "rust/tests/*.txt",
         ),
         ("cargo-fmt", "cargo-clippy", "cargo-doc", "cargo-test", "native-parity"),
     ),
