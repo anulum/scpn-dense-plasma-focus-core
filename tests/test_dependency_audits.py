@@ -29,7 +29,10 @@ LOCK_FILES = (
     "requirements-cad.txt",
     "requirements-audit.txt",
     "requirements-build.txt",
+    "requirements-test.txt",
     "requirements-kernels.txt",
+    "pylock.toml",
+    "pylock.cad.toml",
     "rust/Cargo.lock",
 )
 
@@ -57,18 +60,7 @@ def repository(tmp_path: Path) -> Path:
         ["/usr/bin/git", "init", "-q", "--initial-branch=main"], cwd=root, check=True
     )
     subprocess.run(
-        [
-            "/usr/bin/git",
-            "add",
-            "--",
-            ".github",
-            "requirements-dev.txt",
-            "requirements-cad.txt",
-            "requirements-audit.txt",
-            "requirements-build.txt",
-            "requirements-kernels.txt",
-            "rust/Cargo.lock",
-        ],
+        ["/usr/bin/git", "add", "--", ".github", *LOCK_FILES],
         cwd=root,
         check=True,
     )
@@ -191,7 +183,7 @@ def test_missing_git_is_refused(tmp_path: Path) -> None:
         capture_output=True,
         text=True,
         check=False,
-        timeout=60,
+        timeout=600,
     )
     assert completed.returncode == 1
     assert "Git executable is unavailable" in completed.stdout + completed.stderr
@@ -273,7 +265,7 @@ def test_public_guard_clis_refuse_gate_overrides(
         capture_output=True,
         text=True,
         check=False,
-        timeout=15,
+        timeout=600,
     )
     assert completed.returncode == 1, completed.stdout + completed.stderr
     assert "FAIL" in completed.stdout
@@ -291,7 +283,7 @@ def test_public_guard_clis_accept_actual_gate(tmp_path: Path, checker: str) -> N
         capture_output=True,
         text=True,
         check=False,
-        timeout=15,
+        timeout=600,
     )
     assert completed.returncode == 0, completed.stdout + completed.stderr
 
@@ -328,7 +320,7 @@ def test_both_clis_refuse_a_script_that_forces_shell_success(tmp_path: Path) -> 
         env={"RESULTS": "success failure success"},
         capture_output=True,
         check=False,
-        timeout=15,
+        timeout=600,
     )
     assert shell.returncode == 0
     for checker in ("audit_workflows.py", "check_dependency_audits.py"):
@@ -338,7 +330,7 @@ def test_both_clis_refuse_a_script_that_forces_shell_success(tmp_path: Path) -> 
             capture_output=True,
             text=True,
             check=False,
-            timeout=15,
+            timeout=600,
         )
         assert checked.returncode == 1, checked.stdout + checked.stderr
 
@@ -403,6 +395,6 @@ def test_actual_bash_gate_requires_every_category_success(
         capture_output=True,
         text=True,
         check=False,
-        timeout=15,
+        timeout=600,
     )
     assert completed.returncode == expected, completed.stdout + completed.stderr

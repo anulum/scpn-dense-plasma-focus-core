@@ -30,16 +30,20 @@ LOCKS: Final = frozenset(
         "requirements-cad.txt",
         "requirements-audit.txt",
         "requirements-build.txt",
+        "requirements-test.txt",
         "requirements-kernels.txt",
         "rust/Cargo.lock",
         ".github/web-checks/package-lock.json",
+        "pylock.toml",
+        "pylock.cad.toml",
     }
 )
 AUDITS: Final = {
     "Dependency vulnerability audit": (
         "pip-audit --strict --disable-pip --ignore-vuln GHSA-rr9w-vmjp-9cg9 "
         "-r requirements-dev.txt "
-        "-r requirements-cad.txt -r requirements-audit.txt -r requirements-build.txt"
+        "-r requirements-cad.txt -r requirements-audit.txt -r requirements-build.txt "
+        "-r requirements-test.txt"
     ),
     "Rust dependency vulnerability audit": "cargo +1.98.0 audit --file rust/Cargo.lock",
     "Known-vulnerability scan of every lock (OSV)": (
@@ -49,7 +53,10 @@ AUDITS: Final = {
         "-L requirements.txt:requirements-build.txt "
         "-L requirements.txt:requirements-cad.txt "
         "-L requirements.txt:requirements-dev.txt "
+        "-L requirements.txt:requirements-test.txt "
         "-L .github/web-checks/package-lock.json "
+        "-L pylock.toml "
+        "-L pylock.cad.toml "
         "-L rust/Cargo.lock "
         "-L requirements.txt:requirements-kernels.txt"
     ),
