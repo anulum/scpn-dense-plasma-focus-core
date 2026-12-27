@@ -42,3 +42,4 @@ rust/mutants.out*/
 /crash-*
 /timeout-*
 /oom-*
+mutants/

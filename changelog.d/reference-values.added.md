@@ -10,4 +10,5 @@ SCPN Dense Plasma Focus Core — change fragment
 
 Every kernel of the level-0 physics is compared with reference values that
 `tools/make_physics_reference.py` computes from the published equations with sixty decimal digits,
-in the Python floor and in the native crate.
+in the Python floor and in the native crate. Mutation tests change every operation of the Python
+formulas; each change that alters a result makes a test fail.

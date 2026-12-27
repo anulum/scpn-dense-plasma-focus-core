@@ -182,7 +182,7 @@ def test_axial_refuses_non_positive_inputs(field: str) -> None:
         "drive_current_a": 1.8e6,
     }
     values[field] = 0.0
-    with pytest.raises(DeviceConfigurationError, match=field):
+    with pytest.raises(DeviceConfigurationError, match=f"^{field}: "):
         axial_characteristics(**values)
 
 
@@ -192,7 +192,7 @@ def test_every_argument_refuses_invalid_numbers(field: str, value: float) -> Non
     """Direct calls refuse each invalid scalar with the offending field."""
     arguments = axial_arguments()
     arguments[field] = value
-    with pytest.raises(DeviceConfigurationError, match=field):
+    with pytest.raises(DeviceConfigurationError, match=f"^{field}: "):
         axial_characteristics(**arguments)
 
 
@@ -277,7 +277,7 @@ def test_finite_inputs_refuse_unrepresentable_equation_terms(
     """Extreme finite SI declarations refuse at their first invalid equation term."""
     arguments = axial_arguments() | updates
     assert all(math.isfinite(value) and value > 0 for value in arguments.values())
-    with pytest.raises(DeviceConfigurationError, match=field):
+    with pytest.raises(DeviceConfigurationError, match=f"^{field}: "):
         axial_characteristics(**arguments)
 
 

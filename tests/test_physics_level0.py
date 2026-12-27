@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+from dataclasses import replace
 
 import pytest
 
@@ -72,6 +74,8 @@ def test_record_composes_every_model_and_is_canonical() -> None:
     data = record.canonical_bytes()
     assert data.endswith(b"\n")
     assert json.loads(data) == projected
+    spelled = json.dumps(projected, sort_keys=True, separators=(",", ":")) + "\n"
+    assert data == spelled.encode()
     assert record.digest_sha256() == hashlib.sha256(data).hexdigest()
     assert level0_physics(config, inputs(), pinch_state()).digest_sha256() == (
         record.digest_sha256()
@@ -121,7 +125,7 @@ def test_inputs_record_and_validation() -> None:
     record = model.to_record()
     assert len(record) == 14
     for field in record:
-        with pytest.raises(DeviceConfigurationError, match=field):
+        with pytest.raises(DeviceConfigurationError, match=f"^{field}: "):
             inputs(**{field: 0.0})
     for field in (
         "axial_mass_factor",
@@ -131,7 +135,7 @@ def test_inputs_record_and_validation() -> None:
     ):
         with pytest.raises(DeviceConfigurationError, match="must not exceed 1"):
             inputs(**{field: 1.2})
-    with pytest.raises(DeviceConfigurationError, match="specific_heat_ratio"):
+    with pytest.raises(DeviceConfigurationError, match=r"^specific_heat_ratio: "):
         inputs(specific_heat_ratio=1.0)
     assert isinstance(inputs(axial_mass_factor=1.0), ModelInputs)
     assert require_fraction("f", 0.5) == 0.5
@@ -139,7 +143,7 @@ def test_inputs_record_and_validation() -> None:
 
 def test_bank_energy_consistency_is_enforced() -> None:
     """``C0 V0^2 / 2`` must agree with the declared bank energy within 2 %."""
-    with pytest.raises(DeviceConfigurationError, match="bank_energy_kj"):
+    with pytest.raises(DeviceConfigurationError, match=r"^bank_energy_kj: "):
         level0_physics(configuration(), inputs(charge_voltage_v=30.0e3), pinch_state())
     tolerant = inputs(charge_voltage_v=27.0e3 * (1.0 + 0.4 * BANK_ENERGY_CONSISTENCY))
     assert (
@@ -156,9 +160,28 @@ def test_pinch_state_consistency_is_enforced() -> None:
         level0_physics(configuration(), inputs(), pinch_state(pinch_radius_m=0.116))
 
 
+def test_both_limits_of_the_consistency_checks_belong_to_the_accepted_range() -> None:
+    """A bank energy 5 % off and a pinch at the peak current are still accepted."""
+    usual = configuration()
+    small = replace(usual, bank=replace(usual.bank, bank_energy_kj=1.0))
+    bank = inputs(bank_capacitance_f=2.1e-3, charge_voltage_v=1.0e3)
+    record = level0_physics(small, bank, pinch_state(pinch_current_a=1.846e6))
+    assert record.bank.bank_energy_j - 1.0e3 == BANK_ENERGY_CONSISTENCY * 1.0e3
+    assert record.slug.current_a == usual.bank.peak_current_ma * 1.0e6
+
+
 def test_composed_record_propagates_axial_representability_refusal() -> None:
     """A valid positive model declaration cannot serialise an infinite axial result."""
-    with pytest.raises(DeviceConfigurationError, match="axial_mass_current_factor"):
+    with pytest.raises(DeviceConfigurationError, match=r"^axial_mass_current_factor: "):
         level0_physics(
             configuration(), inputs(axial_current_factor=1e-320), pinch_state()
         )
+
+
+def test_a_record_with_an_infinite_value_has_no_canonical_bytes() -> None:
+    """A finite resistance whose ratio overflows is reported, never written as JSON."""
+    extreme = replace(inputs(), bank_resistance_ohm=1.0e308)
+    record = level0_physics(configuration(), extreme, pinch_state())
+    assert record.bank.damping_ratio == math.inf
+    with pytest.raises(ValueError, match="Out of range float values"):
+        record.canonical_bytes()

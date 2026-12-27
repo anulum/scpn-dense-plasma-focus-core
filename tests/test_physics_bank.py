@@ -111,7 +111,7 @@ def test_bank_refuses_non_positive_inputs(field: str) -> None:
         "anode_length_m": row.anode_length_m,
     }
     values[field] = 0.0
-    with pytest.raises(DeviceConfigurationError, match=field):
+    with pytest.raises(DeviceConfigurationError, match=f"^{field}: "):
         bank_normalisation(**values)
 
 
@@ -151,7 +151,7 @@ def test_fill_refuses_non_positive_inputs(field: str) -> None:
     """Every fill argument is validated fail-closed."""
     values = {"pressure_torr": 3.5, "molecular_mass_amu": 4.0, "temperature_k": 300.0}
     values[field] = -1.0
-    with pytest.raises(DeviceConfigurationError, match=field):
+    with pytest.raises(DeviceConfigurationError, match=f"^{field}: "):
         fill_state(**values)
 
 

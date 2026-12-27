@@ -109,7 +109,20 @@ def test_closed_forms_and_derived_quantities() -> None:
     assert result.damage_factor_w_m2_sqrt_s == pytest.approx(
         flux * energy * math.sqrt(row.pinch_duration_s), rel=1e-14
     )
-    assert len(result.to_record()) == 12
+    assert list(result.to_record()) == [
+        "beam_speed_m_s",
+        "flux_per_m2_s",
+        "energy_flux_w_m2",
+        "power_flow_w",
+        "current_density_a_m2",
+        "ion_current_a",
+        "ions_per_s",
+        "fluence_per_m2",
+        "energy_fluence_j_m2",
+        "ions_in_beam",
+        "beam_energy_j",
+        "damage_factor_w_m2_sqrt_s",
+    ]
 
 
 def test_flux_scales_with_current_squared_and_mass_charge_root() -> None:
@@ -148,7 +161,7 @@ def test_beam_refuses_non_positive_inputs(field: str) -> None:
         "beam_effective_charge": 1.0,
     }
     values[field] = 0.0
-    with pytest.raises(DeviceConfigurationError, match=field):
+    with pytest.raises(DeviceConfigurationError, match=f"^{field}: "):
         fast_ion_beam(**values)
 
 

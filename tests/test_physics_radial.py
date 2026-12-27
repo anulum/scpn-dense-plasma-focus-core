@@ -125,16 +125,16 @@ def test_radial_refuses_non_positive_inputs(field: str) -> None:
         "specific_heat_ratio": GAMMA,
     }
     values[field] = 0.0
-    with pytest.raises(DeviceConfigurationError, match=field):
+    with pytest.raises(DeviceConfigurationError, match=f"^{field}: "):
         radial_characteristics(**values)
 
 
 @pytest.mark.parametrize("gamma", [1.0, 0.5, math.nan])
 def test_specific_heat_ratio_must_exceed_one(gamma: float) -> None:
     """``gamma <= 1`` and non-finite values are refused."""
-    with pytest.raises(DeviceConfigurationError, match="specific_heat_ratio"):
+    with pytest.raises(DeviceConfigurationError, match=r"^specific_heat_ratio: "):
         require_specific_heat_ratio(gamma)
-    with pytest.raises(DeviceConfigurationError, match="specific_heat_ratio"):
+    with pytest.raises(DeviceConfigurationError, match=r"^specific_heat_ratio: "):
         radial(ROWS[0], gamma)
 
 
@@ -215,11 +215,11 @@ def test_slug_refuses_invalid_inputs(field: str) -> None:
         "plasma_effective_charge": 1.0,
     }
     values[field] = -1.0
-    with pytest.raises(DeviceConfigurationError, match=field):
+    with pytest.raises(DeviceConfigurationError, match=f"^{field}: "):
         slug_relations(**values)
     if field == "plasma_effective_charge":
         values[field] = math.nan
-        with pytest.raises(DeviceConfigurationError, match=field):
+        with pytest.raises(DeviceConfigurationError, match=f"^{field}: "):
             slug_relations(**values)
 
 
@@ -231,6 +231,19 @@ def test_rule_of_thumb_geometry_and_its_printed_spread() -> None:
     assert estimate.shock_transit_time_s == pytest.approx(5.0e-6 * 0.026, rel=1e-15)
     assert estimate.pinch_lifetime_s == pytest.approx(1.0e-6 * 0.026, rel=1e-15)
     record = estimate.to_record()
+    assert list(record) == [
+        "anode_radius_m",
+        "minimum_radius_m",
+        "maximum_length_m",
+        "shock_transit_time_s",
+        "pinch_lifetime_s",
+        "bounds",
+    ]
+    assert list(record["bounds"]) == [
+        "minimum_radius_ratio",
+        "maximum_length_ratio",
+        "pinch_duration_s_per_m",
+    ]
     assert record["bounds"]["minimum_radius_ratio"] == list(
         RULE_MIN_RADIUS_RATIO_BOUNDS
     )
@@ -244,5 +257,5 @@ def test_rule_of_thumb_geometry_and_its_printed_spread() -> None:
         assert low <= ratio <= high, row.name
     low, high = RULE_MAX_LENGTH_RATIO_BOUNDS
     assert low <= NX3.maximum_length_m / NX3.anode_radius_m <= high
-    with pytest.raises(DeviceConfigurationError, match="anode_radius_m"):
+    with pytest.raises(DeviceConfigurationError, match=r"^anode_radius_m: "):
         pinch_geometry_estimate(0.0)

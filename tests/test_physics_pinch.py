@@ -31,6 +31,7 @@ from scpn_dense_plasma_focus_core.physics import (
     pinch_radiation,
 )
 from scpn_dense_plasma_focus_core.physics.constants import INV_E
+from scpn_dense_plasma_focus_core.physics.numerics import EXP_MIN, exponential
 
 DENSE = {
     "pinch_current_a": 8.62e5,
@@ -66,6 +67,24 @@ def neon_at(density: float) -> PinchRadiation:
     )
     return pinch_radiation(
         **{**NEON, "pinch_current_a": current, "molecule_density_per_m3": density}
+    )
+
+
+def absorbing(factor: float, density: float) -> PinchRadiation:
+    """Return the first column, by atomic number, that absorbs down to ``factor``.
+
+    The factor falls with the atomic number, which only its exponent holds, so
+    the two neighbouring numbers around the limit are found by halving.
+    """
+    below, above = 1.0e-3, 1.0e12
+    while (middle := below + (above - below) / 2.0) not in (below, above):
+        column = {**NEON, "molecule_density_per_m3": density, "atomic_number": middle}
+        if pinch_radiation(**column).absorption_factor > factor:
+            below = middle
+        else:
+            above = middle
+    return pinch_radiation(
+        **{**NEON, "molecule_density_per_m3": density, "atomic_number": above}
     )
 
 
@@ -174,6 +193,21 @@ def test_an_opaque_column_uses_the_surface_term(
     )
 
 
+def test_a_column_at_exactly_one_over_e_uses_the_surface_term() -> None:
+    """Eq. (44) needs a factor above ``1/e``; at the limit eq. (48) applies."""
+    result = absorbing(INV_E, 1.6e22)
+    assert result.absorption_factor == INV_E
+    assert result.effective_line_power_w == result.surface_line_power_w
+
+
+def test_the_smallest_exponent_of_the_exponential_still_gives_a_factor() -> None:
+    """Only below the window of the exponential does the factor become zero."""
+    smallest = exponential(EXP_MIN)
+    assert smallest > 0.0
+    assert absorbing(smallest, 3.0e22).absorption_factor == smallest
+    assert absorbing(0.0, 3.0e22).absorption_factor == 0.0
+
+
 def test_volumetric_and_surface_emission_nearly_agree_at_the_transition() -> None:
     """The constant of eq. (48) was chosen for a smooth transition between both.
 
@@ -232,7 +266,7 @@ def test_bennett_temperature_scales_with_current_squared() -> None:
 @pytest.mark.parametrize("field", list(DENSE))
 def test_pinch_radiation_refuses_non_positive_inputs(field: str) -> None:
     """Every argument is validated fail-closed."""
-    with pytest.raises(DeviceConfigurationError, match=field):
+    with pytest.raises(DeviceConfigurationError, match=f"^{field}: "):
         pinch_radiation(**{**DENSE, field: 0.0})
 
 
@@ -251,9 +285,9 @@ def test_pinch_state_validation_and_record() -> None:
         "dd_neutron_cross_section_m2",
     }
     for field in state.to_record():
-        with pytest.raises(DeviceConfigurationError, match=field):
+        with pytest.raises(DeviceConfigurationError, match=f"^{field}: "):
             pinch_state(**{field: 0.0})
-    with pytest.raises(DeviceConfigurationError, match="beam_energy_fraction"):
+    with pytest.raises(DeviceConfigurationError, match=r"^beam_energy_fraction: "):
         pinch_state(beam_energy_fraction=1.5)
     assert isinstance(pinch_state(beam_energy_fraction=1.0), PinchState)
 
@@ -262,7 +296,7 @@ def test_diode_voltage_rule() -> None:
     """``U = 3 V_max`` by default; the multiplier is declared and validated."""
     assert diode_voltage_rule(4.2e4) == 3.0 * 4.2e4
     assert diode_voltage_rule(4.2e4, 1.0) == 4.2e4
-    with pytest.raises(DeviceConfigurationError, match="peak_induced_voltage_v"):
+    with pytest.raises(DeviceConfigurationError, match=r"^peak_induced_voltage_v: "):
         diode_voltage_rule(0.0)
-    with pytest.raises(DeviceConfigurationError, match="multiplier"):
+    with pytest.raises(DeviceConfigurationError, match=r"^multiplier: "):
         diode_voltage_rule(4.2e4, 0.0)

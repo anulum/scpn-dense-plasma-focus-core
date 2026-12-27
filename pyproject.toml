@@ -56,6 +56,7 @@ dev = [
     "import-linter==2.18",
     "mkdocs-material==9.8.3",
     "mkdocs==1.6.1",
+    "mutmut==3.10.0",
     "mypy==2.5.0",
     "pre-commit==4.7.0",
     "pydoclint==0.12.1",
@@ -417,6 +418,27 @@ testpaths = ["tests", "src", "docs/tutorials"]
 addopts = "-q --strict-markers --doctest-modules --doctest-glob=docs/tutorials/*.md"
 markers = ["cad: needs the optional CAD back-end"]
 filterwarnings = ["error"]
+
+# Every change of an operation, a limit or a message below must make a test
+# fail. rust/.cargo/mutants.toml does the same for the native formulas.
+[tool.mutmut]
+source_paths = ["src/"]
+only_mutate = ["src/scpn_dense_plasma_focus_core/physics/*"]
+also_copy = ["conftest.py", "tools", "rust/tests"]
+timeout_constant = 40.0 # ends a change that hangs after ten minutes, never a slow machine
+pytest_add_cli_args = ["-p", "no:cacheprovider", "-p", "no:randomly"]
+pytest_add_cli_args_test_selection = [
+    "tests/test_physics_axial.py",
+    "tests/test_physics_bank.py",
+    "tests/test_physics_beam.py",
+    "tests/test_physics_level0.py",
+    "tests/test_physics_neutron.py",
+    "tests/test_physics_numerics.py",
+    "tests/test_physics_pinch.py",
+    "tests/test_physics_radial.py",
+    "tests/test_physics_reference.py",
+    "tests/test_physics_refusals.py",
+]
 
 [tool.coverage.run]
 branch = true

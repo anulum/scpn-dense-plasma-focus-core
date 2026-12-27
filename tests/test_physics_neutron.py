@@ -39,7 +39,7 @@ def test_scaling_law_reproduces_its_own_calibration_point() -> None:
 @pytest.mark.parametrize("current", [0.0, 5.0e4, 1.1e6, math.inf])
 def test_scaling_law_is_refused_outside_its_stated_range(current: float) -> None:
     """The fit is stated for 0.1–1 MA; anything else is refused."""
-    with pytest.raises(DeviceConfigurationError, match="pinch_current_a"):
+    with pytest.raises(DeviceConfigurationError, match=r"^pinch_current_a: "):
         scaling_law_yield(current)
 
 
@@ -124,7 +124,7 @@ def test_beam_target_refuses_non_positive_inputs(field: str) -> None:
         "diode_voltage_v": 1.0e5,
     }
     values[field] = 0.0
-    with pytest.raises(DeviceConfigurationError, match=field):
+    with pytest.raises(DeviceConfigurationError, match=f"^{field}: "):
         beam_target_yield(**values)
 
 
@@ -143,5 +143,5 @@ def test_beam_target_refuses_unordered_radii_and_records() -> None:
     assert absent["scaling_law_applicable"] is False
     assert scaling_law_applies(5.0e5)
     assert not scaling_law_applies(8.4e4)
-    with pytest.raises(DeviceConfigurationError, match="pinch_current_a"):
+    with pytest.raises(DeviceConfigurationError, match=r"^pinch_current_a: "):
         scaling_law_applies(0.0)
