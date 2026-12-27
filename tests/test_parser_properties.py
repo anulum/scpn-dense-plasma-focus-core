@@ -34,14 +34,20 @@ from test_configuration import synthetic_configuration
 
 from geometry_fixtures import reference_geometry
 from observability_fixtures import synthetic_plan
-from scpn_dense_plasma_focus_core.configuration import configuration_from_bytes
+from scpn_dense_plasma_focus_core.configuration import (
+    configuration_from_bytes,
+    configuration_from_record,
+)
 from scpn_dense_plasma_focus_core.errors import (
     DeviceConfigurationError,
     DeviceGeometryError,
     DiagnosticPlanError,
 )
-from scpn_dense_plasma_focus_core.geometry import geometry_from_bytes
-from scpn_dense_plasma_focus_core.observability import plan_from_bytes
+from scpn_dense_plasma_focus_core.geometry import (
+    geometry_from_bytes,
+    geometry_from_record,
+)
+from scpn_dense_plasma_focus_core.observability import plan_from_bytes, plan_from_record
 from scpn_dense_plasma_focus_core.plan_envelope import (
     envelope_from_bytes,
     envelope_from_record,
@@ -82,6 +88,8 @@ class Parser:
         Test identifier.
     parse
         The public bytes parser.
+    read
+        The public reader of the decoded record.
     error
         The only exception type the parser may raise.
     valid
@@ -90,6 +98,7 @@ class Parser:
 
     name: str
     parse: Callable[[bytes], Canonical]
+    read: Callable[[dict[str, Any]], Canonical]
     error: type[Exception]
     valid: bytes
 
@@ -104,22 +113,31 @@ PARSERS = (
     Parser(
         "configuration",
         configuration_from_bytes,
+        configuration_from_record,
         DeviceConfigurationError,
         synthetic_configuration().canonical_bytes(),
     ),
     Parser(
         "plan",
         plan_from_bytes,
+        plan_from_record,
         DiagnosticPlanError,
         synthetic_plan().canonical_bytes(),
     ),
     Parser(
         "geometry",
         geometry_from_bytes,
+        geometry_from_record,
         DeviceGeometryError,
         reference_geometry().canonical_bytes(),
     ),
-    Parser("envelope", envelope_from_bytes, DiagnosticPlanError, _envelope_bytes()),
+    Parser(
+        "envelope",
+        envelope_from_bytes,
+        envelope_from_record,
+        DiagnosticPlanError,
+        _envelope_bytes(),
+    ),
 )
 
 JSON_VALUES = st.recursive(
@@ -264,3 +282,39 @@ def test_out_of_range_number_is_refused(parser: Parser) -> None:
         assert_contract(parser, text)
         with pytest.raises(parser.error):
             parser.parse(text)
+
+
+@pytest.mark.parametrize("parser", PARSERS, ids=lambda parser: parser.name)
+@pytest.mark.parametrize("digits", [309, 5000])
+def test_a_whole_number_beyond_double_precision_is_refused(
+    parser: Parser, digits: int
+) -> None:
+    """Neither the conversion nor the interpreter's limit of digits escapes."""
+    record = json.loads(parser.valid)
+    for path in _leaf_paths(record):
+        text = _canonical(_replace(record, path, 0.5))
+        text = text.replace(b"0.5", b"9" * digits, 1)
+        with pytest.raises(parser.error, match="whole number beyond double precision"):
+            parser.parse(text)
+
+
+@pytest.mark.parametrize(
+    "parser",
+    [parser for parser in PARSERS if parser.name != "envelope"],
+    ids=lambda parser: parser.name,
+)
+def test_a_real_field_refuses_a_whole_number_no_double_holds(parser: Parser) -> None:
+    """A record may hold any Python integer; an envelope has no real field."""
+    record = json.loads(parser.valid)
+    seen = 0
+    for path in _leaf_paths(record):
+        value: Any = record
+        for step in path:
+            value = value[step]
+        if isinstance(value, float):
+            seen += 1
+            with pytest.raises(
+                parser.error, match=r"must be within the range of double precision$"
+            ):
+                parser.read(_replace(record, path, 10**400))
+    assert seen > 0
