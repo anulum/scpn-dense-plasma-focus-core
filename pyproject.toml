@@ -198,6 +198,11 @@ max-statements = 52
 # the changelog test starts Towncrier with the test's own interpreter and one
 # fixed vector, without a shell or untrusted input (scope of S603)
 "tests/test_documentation_site.py" = ["S603"]
+# the API check reads one git revision with fixed argument vectors, and its test
+# starts git and the tool in the same way, without a shell; the revision is
+# resolved to a commit id first (scope of S603)
+"tools/check_api_changes.py" = ["S603"]
+"tests/test_check_api_changes.py" = ["S603"]
 # the back-end test starts the test's own interpreter with one fixed vector,
 # without a shell or untrusted input (scope of S603)
 "tests/test_installed_package_check.py" = ["S603"]
@@ -249,6 +254,7 @@ convention = "numpy"
 [tool.ruff.lint.isort]
 known-first-party = [
     "scpn_dense_plasma_focus_core",
+    "check_api_changes",
     "check_commit_trailers",
     "manifest_io",
     "validate_reactor_domain",

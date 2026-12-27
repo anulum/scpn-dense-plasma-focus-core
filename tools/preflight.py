@@ -9,7 +9,7 @@
 """Run every local gate of this repository and fail closed on any defect.
 
 The gate plan mirrors ``VALIDATION.md``: lint, formatting, security rules,
-import contracts, declared dependencies, strict typing,
+import contracts, declared dependencies, breaking API changes, strict typing,
 tests with complete statement and branch coverage, the reactor-domain
 validator (with the portfolio map cross-check when the canonical map is
 present), descriptor and inventory drift checks, REUSE licensing lint,
@@ -317,6 +317,7 @@ def build_gate_plan(root: Path) -> list[tuple[str, list[str] | None]]:
             [python, "tools/generate_capability_inventory.py", "--check"],
         ),
         ("reuse", [str(bin_dir / "reuse"), "lint"]),
+        ("api", [python, "tools/check_api_changes.py"]),
         ("actionlint", ["actionlint"]),
         ("workflows", [python, "tools/audit_workflows.py"]),
         ("dependency-audits", [python, "tools/check_dependency_audits.py"]),

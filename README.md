@@ -230,7 +230,7 @@ Every gate currently active in this repository is listed in
 make lint        # ruff, pydoclint, bandit, import contracts, declared dependencies
 make typecheck   # mypy --strict and basedpyright
 make test        # pytest with 100 % statement and branch coverage
-make validate    # domain manifest, descriptor, inventory, and workflow checks
+make validate    # domain manifest, descriptor, inventory, workflow and public API checks
 make links       # strict documentation site and its internal links
 make changelog   # change fragments render
 make rust        # native crate: fmt, clippy (warnings denied), tests
