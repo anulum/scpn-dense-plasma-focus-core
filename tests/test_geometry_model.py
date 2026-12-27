@@ -14,8 +14,10 @@ import dataclasses
 import hashlib
 import json
 import math
+import re
 
 import pytest
+from scpn_reactor_kernels.geometry import ring_separation_m
 
 from geometry_fixtures import (
     ANCHOR_ANODE_LENGTH_M,
@@ -37,6 +39,7 @@ from scpn_dense_plasma_focus_core.geometry import (
     MODEL_SCHEMA,
     MODEL_SCHEMA_VERSION,
     MODEL_UNITS,
+    DeviceGeometry,
     DeviceModel3D,
     body_names,
     build_device_model,
@@ -59,6 +62,21 @@ def reference_model(segments: int = 16) -> DeviceModel3D:
         REFERENCE_PINCH_LENGTH_M,
         segments,
     )
+
+
+@pytest.mark.parametrize(
+    ("rod_count", "first", "last"),
+    [
+        (10, "cathode_rod_0", "cathode_rod_9"),
+        (11, "cathode_rod_00", "cathode_rod_10"),
+    ],
+)
+def test_the_last_index_decides_how_wide_a_rod_number_is(
+    rod_count: int, first: str, last: str
+) -> None:
+    """Ten rods end at nine and need one digit, eleven end at ten and need two."""
+    names = cathode_rod_names(rod_count)
+    assert (len(names), names[0], names[-1]) == (rod_count, first, last)
 
 
 def test_bodies_roles_and_materials() -> None:
@@ -222,7 +240,11 @@ def test_model_is_deterministic() -> None:
 def test_rods_must_clear_the_sleeve_and_each_other() -> None:
     """A rod reaching the sleeve, or rods that would intersect, are refused."""
     geometry = dataclasses.replace(reference_geometry(), cathode_rod_radius_m=0.043)
-    with pytest.raises(DeviceGeometryError, match="cathode_rod_radius_m"):
+    cathode_radius_m = reference_configuration().electrodes.cathode_radius_m
+    inner_face = re.escape(repr(cathode_radius_m - 0.043))
+    with pytest.raises(
+        DeviceGeometryError, match=rf"^cathode_rod_radius_m: .*, got {inner_face}$"
+    ):
         build_device_model(
             reference_configuration(),
             geometry,
@@ -233,7 +255,9 @@ def test_rods_must_clear_the_sleeve_and_each_other() -> None:
     crowded = dataclasses.replace(
         reference_geometry(), cathode_rod_count=64, cathode_rod_radius_m=0.02
     )
-    with pytest.raises(DeviceGeometryError, match="would intersect"):
+    with pytest.raises(
+        DeviceGeometryError, match=r"cathode_rod_count: rods .* would intersect"
+    ):
         build_device_model(
             reference_configuration(),
             crowded,
@@ -322,6 +346,102 @@ def test_pinch_column_must_fit_the_anode_radius_and_the_chamber() -> None:
         )
 
 
+def envelope_refusal(
+    geometry: DeviceGeometry,
+    electrodes: ElectrodeSet | None = None,
+    pinch_length_m: float = REFERENCE_PINCH_LENGTH_M,
+) -> str:
+    """Return the field a refused envelope names, or an empty string."""
+    configuration = reference_configuration()
+    if electrodes is not None:
+        configuration = dataclasses.replace(configuration, electrodes=electrodes)
+    try:
+        build_device_model(
+            configuration, geometry, REFERENCE_PINCH_RADIUS_M, pinch_length_m, 8
+        )
+    except DeviceGeometryError as refusal:
+        return str(refusal).partition(":")[0]
+    return ""
+
+
+@pytest.mark.parametrize(
+    ("rod_radius", "named"), [(0.0312, ""), (0.03125, "cathode_rod_radius_m")]
+)
+def test_a_rod_that_touches_the_sleeve_is_refused(
+    rod_radius: float, named: str
+) -> None:
+    """The sleeve ends at 93.75 mm, where a rod of 31.25 mm would begin."""
+    electrodes = ElectrodeSet(
+        anode_radius_m=0.0625, cathode_radius_m=0.125, anode_length_m=0.3
+    )
+    geometry = dataclasses.replace(
+        reference_geometry(),
+        insulator_sleeve_wall_thickness_m=0.03125,
+        chamber_inner_radius_m=0.2,
+        cathode_rod_count=8,
+        cathode_rod_radius_m=rod_radius,
+    )
+    assert envelope_refusal(geometry, electrodes) == named
+
+
+def test_rods_that_touch_each_other_are_refused() -> None:
+    """Half the distance of two neighbours is too wide, any less is not."""
+    touching = ring_separation_m(REFERENCE_ROD_COUNT, 0.1) / 2.0
+    clear = math.nextafter(touching, 0.0)
+    for rod_radius, named in ((touching, "cathode_rod_count"), (clear, "")):
+        geometry = dataclasses.replace(
+            reference_geometry(), cathode_rod_radius_m=rod_radius
+        )
+        assert envelope_refusal(geometry) == named
+
+
+@pytest.mark.parametrize(
+    ("bore", "named"), [(0.15625, ""), (0.156, "chamber_inner_radius_m")]
+)
+def test_the_rods_may_touch_the_chamber(bore: float, named: str) -> None:
+    """Rods of 31.25 mm on a circle of 125 mm reach out to 156.25 mm."""
+    electrodes = ElectrodeSet(
+        anode_radius_m=0.0625, cathode_radius_m=0.125, anode_length_m=0.3
+    )
+    geometry = dataclasses.replace(
+        reference_geometry(),
+        cathode_rod_count=8,
+        cathode_rod_radius_m=0.03125,
+        chamber_inner_radius_m=bore,
+    )
+    assert envelope_refusal(geometry, electrodes) == named
+
+
+@pytest.mark.parametrize(
+    ("length", "named"), [(0.3, ""), (0.301, "insulator_sleeve_length_m")]
+)
+def test_the_sleeve_may_cover_the_whole_anode(length: float, named: str) -> None:
+    """A sleeve as long as the anode is allowed, a longer one is not."""
+    geometry = dataclasses.replace(
+        reference_geometry(), insulator_sleeve_length_m=length
+    )
+    assert envelope_refusal(geometry) == named
+
+
+@pytest.mark.parametrize(
+    ("length", "named"), [(0.5, "pinch_length_m"), (0.501, "anode_length_m")]
+)
+def test_an_anode_as_long_as_the_chamber_leaves_no_room_for_a_column(
+    length: float, named: str
+) -> None:
+    """Such an anode fits the chamber itself; it is the column that does not."""
+    electrodes = ElectrodeSet(
+        anode_radius_m=0.05, cathode_radius_m=0.1, anode_length_m=length
+    )
+    assert envelope_refusal(reference_geometry(), electrodes) == named
+
+
+@pytest.mark.parametrize(("length", "named"), [(0.2, ""), (0.201, "pinch_length_m")])
+def test_the_column_may_reach_the_end_wall(length: float, named: str) -> None:
+    """The anode of 0.3 m leaves 0.2 m of the chamber to the column."""
+    assert envelope_refusal(reference_geometry(), pinch_length_m=length) == named
+
+
 @pytest.mark.parametrize("radius", [0.0, -0.001, math.nan, math.inf])
 def test_pinch_radius_must_be_finite_and_positive(radius: float) -> None:
     """A non-finite or non-positive column radius fails closed."""
@@ -363,7 +483,7 @@ def test_invalid_segments_are_refused_before_tessellation() -> None:
 def test_body_inventory_is_enforced() -> None:
     """A model with the wrong bodies or order is refused."""
     model = reference_model(8)
-    with pytest.raises(DeviceGeometryError, match="bodies must be exactly"):
+    with pytest.raises(DeviceGeometryError, match="meshes: bodies must be exactly"):
         DeviceModel3D(
             configuration_digest_sha256=model.configuration_digest_sha256,
             geometry_digest_sha256=model.geometry_digest_sha256,
@@ -373,6 +493,13 @@ def test_body_inventory_is_enforced() -> None:
             segments=8,
             meshes=model.meshes[::-1],
         )
+
+
+def test_a_record_with_a_value_that_is_no_number_has_no_bytes() -> None:
+    """A model put together by hand cannot give a file that is no JSON."""
+    model = dataclasses.replace(reference_model(8), pinch_radius_m=math.nan)
+    with pytest.raises(ValueError, match="not JSON compliant"):
+        model.canonical_bytes()
 
 
 def test_model_of_the_printed_electrode_assembly_reproduces_its_dimensions() -> None:

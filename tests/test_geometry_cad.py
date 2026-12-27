@@ -402,8 +402,17 @@ def test_body_evidence_refuses_out_of_bound_values() -> None:
 def test_model_refuses_a_foreign_body_inventory() -> None:
     """A record with the wrong body order is refused."""
     model = reference_cad_model()
-    with pytest.raises(DeviceGeometryError, match="bodies must be exactly"):
+    with pytest.raises(DeviceGeometryError, match="bodies: bodies must be exactly"):
         dataclasses.replace(model, bodies=model.bodies[::-1])
+
+
+def test_a_record_with_a_value_that_is_no_number_has_no_bytes() -> None:
+    """A manifest put together by hand cannot give a file that is no JSON."""
+    model = reference_cad_model()
+    manifest = {**model.assembly_manifest, "total_volume_m3": math.nan}
+    built = dataclasses.replace(model, assembly_manifest=manifest)
+    with pytest.raises(ValueError, match="not JSON compliant"):
+        built.canonical_bytes()
 
 
 def test_model_refuses_invalid_declared_parameters() -> None:
@@ -417,12 +426,37 @@ def test_model_refuses_invalid_declared_parameters() -> None:
         dataclasses.replace(model, angular_deflection_rad=-1.0)
     with pytest.raises(DeviceGeometryError, match="step_sha256"):
         dataclasses.replace(model, step_sha256="not-a-digest")
-    with pytest.raises(DeviceGeometryError, match="assembly_manifest"):
+    with pytest.raises(
+        DeviceGeometryError, match=r"assembly_manifest\.schema: must be"
+    ):
         dataclasses.replace(model, assembly_manifest={"schema": "foreign"})
     manifest = dict(model.assembly_manifest)
     manifest["body_count"] = 1
-    with pytest.raises(DeviceGeometryError, match="body_count"):
+    with pytest.raises(
+        DeviceGeometryError, match=r"assembly_manifest\.body_count: must be 18, got 1"
+    ):
         dataclasses.replace(model, assembly_manifest=manifest)
+
+
+def test_model_refuses_the_nearest_wrong_values() -> None:
+    """Zero is no deflection, and a digest is 64 hexadecimal characters."""
+    model = reference_cad_model()
+    with pytest.raises(DeviceGeometryError, match="linear_deflection_m: must be"):
+        dataclasses.replace(model, linear_deflection_m=0.0)
+    with pytest.raises(DeviceGeometryError, match="angular_deflection_rad: must be"):
+        dataclasses.replace(model, angular_deflection_rad=0.0)
+    for digest in ("0" * 63, "0" * 65, "0" * 63 + "g", "A" * 64):
+        with pytest.raises(DeviceGeometryError, match="step_sha256: must be 64"):
+            dataclasses.replace(model, step_sha256=digest)
+    assert dataclasses.replace(model, step_sha256="0f" * 32).step_sha256 == "0f" * 32
+
+
+def test_the_export_is_identified_by_its_digest() -> None:
+    """Equality and the printed form use the digest and not the bytes themselves."""
+    model = reference_cad_model()
+    assert dataclasses.replace(model, step_data=b"", faceted_meshes=()) == model
+    assert "step_data" not in repr(model)
+    assert "faceted_meshes" not in repr(model)
 
 
 def test_evidence_projection_is_json_serialisable() -> None:

@@ -77,7 +77,9 @@ def test_owned_identifier_constructs_and_derives_drive() -> None:
 
 def test_unowned_identifier_is_rejected() -> None:
     """Identifiers outside this repository's ownership are rejected."""
-    with pytest.raises(DeviceConfigurationError, match="not owned"):
+    with pytest.raises(
+        DeviceConfigurationError, match=r"identifier: .* is not owned by"
+    ):
         synthetic_configuration("z_pinch")
 
 
@@ -86,11 +88,32 @@ def test_consistency_report_clean_and_findings() -> None:
     assert synthetic_configuration().consistency_report() == ()
     weak = synthetic_configuration(peak_current_ma=0.1)
     findings = weak.consistency_report()
-    assert len(findings) == 1
-    assert "deuterium window" in findings[0].message
-    assert "declared deuterium window" in findings[0].message
+    assert [finding.field for finding in findings] == ["bank.peak_current_ma"]
+    assert findings[0].message == (
+        "drive parameter 33.3 kA/cm/sqrt(Torr) is outside the declared deuterium "
+        "window [66, 108]"
+    )
     non_deuterium = synthetic_configuration(peak_current_ma=0.1, deuterium_fill=False)
     assert non_deuterium.consistency_report() == ()
+
+
+@pytest.mark.parametrize(
+    ("current", "drive", "named"),
+    [
+        (0.198, 66.0, []),
+        (0.1979, 65.97, ["bank.peak_current_ma"]),
+        (0.324, 108.0, []),
+        (0.3241, 108.03, ["bank.peak_current_ma"]),
+    ],
+)
+def test_the_limits_of_the_deuterium_window_belong_to_it(
+    current: float, drive: float, named: list[str]
+) -> None:
+    """The drive is a third of the kiloamperes here, and both limits are inside."""
+    configuration = synthetic_configuration(peak_current_ma=current)
+    assert round(configuration.drive_parameter(), 2) == drive
+    findings = configuration.consistency_report()
+    assert [finding.field for finding in findings] == named
 
 
 def test_canonical_round_trip_and_digest() -> None:
@@ -114,7 +137,7 @@ def test_from_record_round_trip() -> None:
     ("mutate", "fragment"),
     [
         (lambda _: "not-a-dict", "record: must be an object"),
-        (lambda r: {**r, "extra": 1}, "unknown fields"),
+        (lambda r: {**r, "extra": 1}, r"record: unknown fields \['extra'\]$"),
         (lambda r: {**r, "electrodes": None}, "electrodes: must be an object"),
         (lambda r: {**r, "bank": []}, "bank: must be an object"),
         (lambda r: {**r, "registry": 7}, "registry: must be an object"),
@@ -150,13 +173,15 @@ def test_from_record_field_type_violations() -> None:
 
 def test_from_bytes_rejects_invalid_documents() -> None:
     """Invalid UTF-8, invalid JSON, and non-finite literals are rejected."""
-    with pytest.raises(DeviceConfigurationError, match="invalid JSON document"):
+    with pytest.raises(DeviceConfigurationError, match="record: invalid JSON document"):
         configuration_from_bytes(b"\xff\xfe")
-    with pytest.raises(DeviceConfigurationError, match="invalid JSON document"):
+    with pytest.raises(DeviceConfigurationError, match="record: invalid JSON document"):
         configuration_from_bytes(b"{not json")
     record = synthetic_configuration().to_record()
     text = json.dumps(record).replace("0.015", "NaN", 1)
-    with pytest.raises(DeviceConfigurationError, match="non-finite JSON literal"):
+    with pytest.raises(
+        DeviceConfigurationError, match="record: non-finite JSON literal"
+    ):
         configuration_from_bytes(text.encode("utf-8"))
 
 
@@ -173,7 +198,9 @@ def test_configuration_from_bytes_rejects_duplicate_members() -> None:
     data = synthetic_configuration().canonical_bytes()
     first = b'"identifier":"dense_plasma_focus",'
     assert data.count(first) == 1
-    with pytest.raises(DeviceConfigurationError, match="duplicate member"):
+    with pytest.raises(
+        DeviceConfigurationError, match="record: duplicate member 'identifier'"
+    ):
         configuration_from_bytes(data.replace(first, first + first))
 
 
@@ -182,7 +209,9 @@ def test_configuration_from_bytes_rejects_nested_or_second_duplicates() -> None:
     data = synthetic_configuration().canonical_bytes()
     nested = b'"registry":{'
     assert data.count(nested) == 1
-    with pytest.raises(DeviceConfigurationError, match="duplicate member"):
+    with pytest.raises(
+        DeviceConfigurationError, match="record: duplicate member 'version'"
+    ):
         configuration_from_bytes(data.replace(nested, nested + b'"version":"9.9.9",'))
 
 
@@ -202,7 +231,9 @@ def test_configuration_from_bytes_rejects_non_canonical_documents(
     record = synthetic_configuration().to_record()
     data = transform(record).encode("utf-8")
     assert configuration_from_record(json.loads(data)) == synthetic_configuration()
-    with pytest.raises(DeviceConfigurationError, match="non-canonical document"):
+    with pytest.raises(
+        DeviceConfigurationError, match="record: non-canonical document"
+    ):
         configuration_from_bytes(data)
 
 
@@ -211,5 +242,7 @@ def test_configuration_from_bytes_rejects_integer_spelling_of_a_real_field() -> 
     data = synthetic_configuration().canonical_bytes()
     canonical = b'"bank_energy_kj":3.0'
     assert data.count(canonical) == 1
-    with pytest.raises(DeviceConfigurationError, match="non-canonical document"):
+    with pytest.raises(
+        DeviceConfigurationError, match="record: non-canonical document"
+    ):
         configuration_from_bytes(data.replace(canonical, b'"bank_energy_kj":3'))

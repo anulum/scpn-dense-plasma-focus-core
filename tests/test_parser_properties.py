@@ -251,7 +251,7 @@ def test_deep_nesting_is_refused_with_the_package_error(
     parser: Parser, opening: bytes
 ) -> None:
     """Nesting deeper than the interpreter can follow is a parser error."""
-    with pytest.raises(parser.error, match="JSON nesting is too deep"):
+    with pytest.raises(parser.error, match="record: JSON nesting is too deep"):
         call_on_fixed_stack(parser.parse, opening * 100_000)
 
 

@@ -62,6 +62,7 @@ def test_require_finite_accepts_and_rejects() -> None:
 def test_require_positive_accepts_and_rejects() -> None:
     """The positive guard returns the value and rejects zero and below."""
     assert require_positive("x", 0.1) == 0.1
+    assert require_positive("x", math.ulp(0.0)) == math.ulp(0.0)
     for bad in (0.0, -2.0):
         with pytest.raises(DeviceConfigurationError, match="strictly positive"):
             require_positive("x", bad)
@@ -80,8 +81,8 @@ def test_valid_electrodes_construct() -> None:
         ({"anode_radius_m": 0.0}, "anode_radius_m"),
         ({"cathode_radius_m": -1.0}, "cathode_radius_m"),
         ({"anode_length_m": 0.0}, "anode_length_m"),
-        ({"anode_radius_m": 0.03}, "coaxial-gun geometry"),
-        ({"anode_radius_m": 0.05}, "coaxial-gun geometry"),
+        ({"anode_radius_m": 0.03}, "anode_radius_m: must be strictly smaller"),
+        ({"anode_radius_m": 0.05}, "anode_radius_m: must be strictly smaller"),
     ],
 )
 def test_invalid_electrodes_are_rejected(

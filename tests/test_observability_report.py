@@ -17,6 +17,11 @@ diagnostic, measurement, or facility.
 
 from __future__ import annotations
 
+import dataclasses
+from typing import Any
+
+import pytest
+
 from observability_fixtures import (
     CLOCK_RELATIONS,
     CLOCK_TOPOLOGY,
@@ -63,6 +68,7 @@ def test_report_flags_cyclic_array_without_amplitude_signal() -> None:
     )
     findings = plan.consistency_report()
     assert len(findings) == 1
+    assert findings[0].field == "channels[ch_neck_mode_array].signals"
     assert "amplitude" in findings[0].message
 
 
@@ -86,6 +92,7 @@ def test_report_flags_mhd_band_outside_typical_range() -> None:
     )
     findings = plan.consistency_report()
     assert len(findings) == 1
+    assert findings[0].field == "channels[ch_neck_mode_array].max_signal_frequency_hz"
     assert "declared" in findings[0].message
     assert "Lee" not in findings[0].message
 
@@ -124,6 +131,9 @@ def test_report_flags_coarse_transient_timing() -> None:
     )
     findings = plan.consistency_report()
     assert len(findings) == 1
+    assert (
+        findings[0].field == "channels[ch_discharge_current_train].timing_uncertainty_s"
+    )
     assert "declared" in findings[0].message
     assert "Lee" not in findings[0].message
 
@@ -154,6 +164,7 @@ def test_report_flags_clock_coarser_than_sampling() -> None:
     )
     findings = plan.consistency_report()
     assert len(findings) == 1
+    assert findings[0].field == "channels[ch_neck_mode_array].sample_rate_hz"
     assert "cannot distinguish" in findings[0].message
 
 
@@ -177,6 +188,7 @@ def test_report_flags_window_beyond_device_ceiling() -> None:
     )
     findings = plan.consistency_report()
     assert len(findings) == 1
+    assert findings[0].field == "channels[ch_neck_mode_array].acquisition_duration_s"
     assert "acquisition window" in findings[0].message
 
 
@@ -200,4 +212,73 @@ def test_report_flags_array_size_outside_common_range() -> None:
     )
     findings = plan.consistency_report()
     assert len(findings) == 1
+    assert findings[0].field == "channels[ch_neck_mode_array].element_count"
     assert "array size" in findings[0].message
+
+
+def report_with(channel: DiagnosticChannelPlan) -> list[str]:
+    """Return the fields the report names when one channel takes another's place."""
+    channels = tuple(
+        channel if entry.identifier == channel.identifier else entry
+        for entry in synthetic_plan().channels
+    )
+    findings = plan_with(channels=channels).consistency_report()
+    return [finding.field.rpartition(".")[2] for finding in findings]
+
+
+@pytest.mark.parametrize(
+    ("changes", "named"),
+    [
+        ({"max_signal_frequency_hz": 9.99e5}, ["max_signal_frequency_hz"]),
+        ({"max_signal_frequency_hz": 1.0e6}, []),
+        ({"max_signal_frequency_hz": 1.0e9}, []),
+        ({"max_signal_frequency_hz": 1.001e9}, ["max_signal_frequency_hz"]),
+        ({"acquisition_duration_s": 1.0e-4}, []),
+        ({"acquisition_duration_s": 1.001e-4}, ["acquisition_duration_s"]),
+        ({"element_count": 1}, []),
+        ({"element_count": 3}, ["element_count"]),
+        ({"element_count": 4}, []),
+        ({"element_count": 256}, []),
+        ({"element_count": 257}, ["element_count"]),
+    ],
+)
+def test_the_limits_of_a_range_belong_to_it(
+    changes: dict[str, Any], named: list[str]
+) -> None:
+    """A value at a limit draws no finding, the next one beyond it does."""
+    assert report_with(derived_channel(sample_rate_hz=4.0e9, **changes)) == named
+
+
+@pytest.mark.parametrize(
+    ("count", "named"), [(1, []), (2, ["element_count", "signals"])]
+)
+def test_only_an_array_needs_an_amplitude_signal(count: int, named: list[str]) -> None:
+    """One element without an amplitude is no array, two are one."""
+    signals = tuple(
+        signal
+        for signal in SIGNALS_CH_NECK_MODE_ARRAY
+        if signal.role is not SignalRole.AMPLITUDE
+    )
+    assert report_with(derived_channel(element_count=count, signals=signals)) == named
+
+
+@pytest.mark.parametrize(
+    ("sampling", "named"), [(1.0e9, []), (1.001e9, ["sample_rate_hz"])]
+)
+def test_a_clock_resolves_samples_down_to_its_own_resolution(
+    sampling: float, named: list[str]
+) -> None:
+    """The shot clock has a resolution of one nanosecond."""
+    channel = dataclasses.replace(channel_event_train(), sample_rate_hz=sampling)
+    assert report_with(channel) == named
+
+
+@pytest.mark.parametrize(
+    ("timing", "named"), [(1.0e-8, []), (1.001e-8, ["timing_uncertainty_s"])]
+)
+def test_an_event_may_be_as_uncertain_as_the_design_bound(
+    timing: float, named: list[str]
+) -> None:
+    """The declared bound is fine enough, anything coarser is not."""
+    channel = dataclasses.replace(channel_event_train(), timing_uncertainty_s=timing)
+    assert report_with(channel) == named

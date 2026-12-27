@@ -59,7 +59,9 @@ def test_rod_count_must_be_an_integer_of_at_least_three() -> None:
             dataclasses.replace(reference_geometry(), cathode_rod_count=count)
     for value in (None, "12", True, 12.0):
         record = {**reference_geometry().to_record(), "cathode_rod_count": value}
-        with pytest.raises(DeviceGeometryError, match="must be an integer"):
+        with pytest.raises(
+            DeviceGeometryError, match="cathode_rod_count: must be an integer"
+        ):
             geometry_from_record(record)
 
 
@@ -88,7 +90,9 @@ def test_unknown_fields_are_refused() -> None:
     """The parser refuses fields outside the declared set."""
     record = reference_geometry().to_record()
     record["port_count"] = 4
-    with pytest.raises(DeviceGeometryError, match=r"unknown fields \['port_count'\]"):
+    with pytest.raises(
+        DeviceGeometryError, match=r"record: unknown fields \['port_count'\]"
+    ):
         geometry_from_record(record)
 
 
@@ -102,13 +106,13 @@ def test_non_numeric_fields_are_refused(value: object) -> None:
 
 def test_invalid_json_and_non_finite_literals_are_refused() -> None:
     """Malformed documents and NaN literals fail closed."""
-    with pytest.raises(DeviceGeometryError, match="invalid JSON"):
+    with pytest.raises(DeviceGeometryError, match="record: invalid JSON"):
         geometry_from_bytes(b"{")
-    with pytest.raises(DeviceGeometryError, match="invalid JSON"):
+    with pytest.raises(DeviceGeometryError, match="record: invalid JSON"):
         geometry_from_bytes(b"\xff\xfe")
     record = reference_geometry().to_record()
     text = json.dumps(record).replace("0.02", "NaN")
-    with pytest.raises(DeviceGeometryError, match="non-finite JSON literal"):
+    with pytest.raises(DeviceGeometryError, match="record: non-finite JSON literal"):
         geometry_from_bytes(text.encode("utf-8"))
 
 
@@ -126,7 +130,7 @@ def test_geometry_from_bytes_rejects_duplicate_members() -> None:
     data = reference_geometry().canonical_bytes()
     first = b'"back_wall_thickness_m":0.02,'
     assert data.count(first) == 1
-    with pytest.raises(DeviceGeometryError, match="duplicate member"):
+    with pytest.raises(DeviceGeometryError, match="record: duplicate member"):
         geometry_from_bytes(data.replace(first, first + first))
 
 
@@ -146,7 +150,7 @@ def test_geometry_from_bytes_rejects_non_canonical_documents(
     record = reference_geometry().to_record()
     data = transform(record).encode("utf-8")
     assert geometry_from_record(json.loads(data)) == reference_geometry()
-    with pytest.raises(DeviceGeometryError, match="non-canonical document"):
+    with pytest.raises(DeviceGeometryError, match="record: non-canonical document"):
         geometry_from_bytes(data)
 
 
@@ -155,5 +159,5 @@ def test_geometry_from_bytes_rejects_another_spelling_of_a_value() -> None:
     data = reference_geometry().canonical_bytes()
     canonical = b'"cathode_length_m":0.32'
     assert data.count(canonical) == 1
-    with pytest.raises(DeviceGeometryError, match="non-canonical document"):
+    with pytest.raises(DeviceGeometryError, match="record: non-canonical document"):
         geometry_from_bytes(data.replace(canonical, b'"cathode_length_m":0.320'))
