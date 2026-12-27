@@ -225,7 +225,7 @@ Every gate currently active in this repository is listed in
 [`VALIDATION.md`](VALIDATION.md). The local sequence is:
 
 ```bash
-make lint        # ruff check, ruff format --check, pydoclint
+make lint        # ruff, pydoclint, bandit, import contracts, declared dependencies
 make typecheck   # mypy --strict and basedpyright
 make test        # pytest with 100 % statement and branch coverage
 make validate    # domain manifest, descriptor, inventory, and workflow checks

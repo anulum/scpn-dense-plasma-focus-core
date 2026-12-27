@@ -222,8 +222,8 @@ max-statements = 52
 # input (scope of S603)
 "tests/test_geometry_cad.py" = ["S101", "S603"]
 # preflight executes fixed argument vectors of repository gates without a
-# shell and without untrusted input (scope of S603/S607)
-"tools/preflight.py" = ["S603", "S607"]
+# shell and without untrusted input (scope of S603)
+"tools/preflight.py" = ["S603"]
 # the enrollment test lists the tracked tree with one fixed `git ls-files`
 # vector resolved through shutil.which, without a shell or untrusted input
 # (scope of S603)
@@ -273,6 +273,117 @@ include = ["src", "tools", "tests", "benchmarks", "conftest.py"]
 extraPaths = ["tools", "src"]
 pythonVersion = "3.13"
 typeCheckingMode = "standard"
+
+# Import contracts. A module may import from a lower layer only, a module of
+# the same layer never; a new module without a layer is a failure.
+[tool.importlinter]
+root_package = "scpn_dense_plasma_focus_core"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers of scpn_dense_plasma_focus_core"
+type = "layers"
+containers = ["scpn_dense_plasma_focus_core"]
+exhaustive = true
+layers = [
+    "plan_envelope",
+    "geometry | observability | physics",
+    "configuration",
+    "parameters",
+    "errors",
+]
+
+[[tool.importlinter.contracts]]
+name = "Layers of scpn_dense_plasma_focus_core.physics"
+type = "layers"
+containers = ["scpn_dense_plasma_focus_core.physics"]
+exhaustive = true
+layers = [
+    "level0",
+    "axial | bank | beam | neutron | pinch | radial",
+    "constants | numerics",
+]
+
+[[tool.importlinter.contracts]]
+name = "Layers of scpn_dense_plasma_focus_core.observability"
+type = "layers"
+containers = ["scpn_dense_plasma_focus_core.observability"]
+exhaustive = true
+layers = ["records", "plan", "signals", "binding | clocks | frames", "vocabulary"]
+
+[[tool.importlinter.contracts]]
+name = "Layers of scpn_dense_plasma_focus_core.geometry"
+type = "layers"
+containers = ["scpn_dense_plasma_focus_core.geometry"]
+exhaustive = true
+layers = ["export", "cad", "model", "device"]
+
+[[tool.importlinter.contracts]]
+name = "Direct imports excluded from plan_envelope"
+type = "forbidden"
+source_modules = ["scpn_dense_plasma_focus_core.plan_envelope"]
+forbidden_modules = [
+    "scpn_dense_plasma_focus_core.geometry",
+    "scpn_dense_plasma_focus_core.physics",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Direct imports excluded from observability"
+type = "forbidden"
+source_modules = ["scpn_dense_plasma_focus_core.observability"]
+forbidden_modules = ["scpn_dense_plasma_focus_core.parameters"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Device and CAD isolation"
+type = "forbidden"
+source_modules = ["scpn_dense_plasma_focus_core"]
+forbidden_modules = [
+    "OCP",
+    "cadquery",
+    "gmsh",
+    "scpn_beam_target_core",
+    "scpn_control",
+    "scpn_frc_core",
+    "scpn_fusion",
+    "scpn_fusion_fission_hybrid_core",
+    "scpn_icf_beam_core",
+    "scpn_icf_impact_core",
+    "scpn_icf_laser_core",
+    "scpn_iec_core",
+    "scpn_levitated_dipole_core",
+    "scpn_magnetic_cusp_core",
+    "scpn_mif_liner_core",
+    "scpn_mif_maglif_core",
+    "scpn_mif_plasma_jet_core",
+    "scpn_mirror_core",
+    "scpn_phase_orchestrator",
+    "scpn_rfp_core",
+    "scpn_spheromak_core",
+    "scpn_stellarator_core",
+    "scpn_studio",
+    "scpn_theta_pinch_core",
+    "scpn_tokamak_core",
+    "scpn_z_pinch_core",
+]
+allow_indirect_imports = true
+
+# Every import of the package is declared and every declared dependency used.
+[tool.deptry]
+known_first_party = ["scpn_dense_plasma_focus_core"]
+
+# Bandit runs beside the S rules of ruff. The two rules below report every use
+# of the subprocess module, also with a fixed argument vector and no shell,
+# which is the only form this repository uses; the rules on shells, partial
+# paths and untrusted input stay active.
+[tool.bandit]
+skips = ["B404", "B603"]
+
+# A report for a review: VALIDATION.md records the decision on every finding.
+[tool.vulture]
+paths = ["src", "tools", "benchmarks"]
+min_confidence = 60
 
 # Docstrings agree with their signatures. The types stay in the annotations
 # alone, and "Raises" also names exceptions that a called function raises.
