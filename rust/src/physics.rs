@@ -44,8 +44,9 @@ pub const BREMSSTRAHLUNG_COEFFICIENT: f64 = 1.6e-40;
 pub const LINE_COEFFICIENT: f64 = 4.6e-31;
 /// Photonic excitation coefficient of eq. (46), `T` in eV.
 pub const EXCITATION_COEFFICIENT: f64 = 1.66e-15;
-/// Self-absorption coefficient of eq. (47), `T` in eV.
-pub const ABSORPTION_COEFFICIENT: f64 = 1.0e-14;
+/// Self-absorption coefficient of eq. (47), `T` in eV, ions per cubic metre;
+/// printed as `1e-14` for ions per cubic centimetre.
+pub const ABSORPTION_COEFFICIENT: f64 = 1.0e-20;
 /// Surface-emission coefficient of eq. (48), SI.
 pub const SURFACE_EMISSION_COEFFICIENT: f64 = 4.62e-16;
 /// Flux coefficient of TECDOC-1829 eq. (6) as printed.
@@ -581,6 +582,25 @@ mod tests {
         let y = scaling_law_yield(5.0e5).unwrap();
         assert!((y / 7.0e9 - 1.0).abs() < 0.1);
         assert!(scaling_law_yield(5.0e4).is_err());
+    }
+
+    #[test]
+    fn a_neon_pinch_emits_from_its_volume_until_it_is_too_dense() {
+        let neon = |current, density| {
+            pinch_radiation(
+                current, 0.0061, 0.187, 0.1155, density, 0.7, 0.17, 1.0, 8.2, 10.0,
+            )
+            .unwrap()
+        };
+        let thin = neon(1.2e6, 1.6e22);
+        assert!(thin.absorption_factor > 0.4 && thin.absorption_factor < 0.6);
+        assert_eq!(
+            thin.effective_line_power_w,
+            thin.absorption_factor * thin.line_power_w
+        );
+        let dense = neon(3.0e6, 1.0e23);
+        assert!(dense.absorption_factor > 0.0 && dense.absorption_factor < 0.01);
+        assert_eq!(dense.effective_line_power_w, dense.surface_line_power_w);
     }
 
     #[test]

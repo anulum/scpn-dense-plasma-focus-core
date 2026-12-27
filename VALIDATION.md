@@ -166,9 +166,12 @@ What is exercised, all under the 100 % statement-and-branch coverage gate
 - **Pinch-phase closed forms** (`pinch.py`; eqs. 39–48): density, Bennett
   temperature, Spitzer resistance, Joule, bremsstrahlung, line and
   surface-emission terms against their definitions; both self-absorption
-  branches (a fully absorbed dense column with `A` exactly zero and the
-  surface term; a tenuous column with `A > 1/e` and the scaled volumetric
-  term); `A` monotone in density; `T ∝ I^2`. No printed anchor: the
+  branches (dense columns with `A` below `1/e` and exactly zero and the
+  surface term; a neon pinch at 210 eV and a tenuous column with `A > 1/e` and
+  the scaled volumetric term); the volumetric and the surface power of a neon column
+  within 10 % of each other where `A` falls to `1/e`, the smooth transition
+  for which the source chose the constant of eq. 48; `A` monotone in density;
+  `T ∝ I^2`. No printed anchor: the
   tabulated `Tpinch` and `ni` are outputs of the integrated code and are
   not reproduced by eqs. (41) and (43) at the tabulated inputs (factors of
   about 3 and 5 in a hand check), which the record states.

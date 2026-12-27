@@ -45,6 +45,28 @@ DENSE = {
     "atomic_number": 1.0,
 }
 SPARSE = {**DENSE, "molecule_density_per_m3": 1.0e18}
+NEON = {
+    "pinch_current_a": 1.2e6,
+    "pinch_radius_m": 0.0061,
+    "pinch_length_m": 0.187,
+    "anode_radius_m": 0.1155,
+    "molecule_density_per_m3": 1.6e22,
+    "axial_current_factor": 0.7,
+    "radial_mass_factor": 0.17,
+    "dissociation_number": 1.0,
+    "plasma_effective_charge": 8.2,
+    "atomic_number": 10.0,
+}
+
+
+def neon_at(density: float) -> PinchRadiation:
+    """Evaluate a neon column at a density whose temperature stays the same."""
+    current = NEON["pinch_current_a"] * math.sqrt(
+        density / NEON["molecule_density_per_m3"]
+    )
+    return pinch_radiation(
+        **{**NEON, "pinch_current_a": current, "molecule_density_per_m3": density}
+    )
 
 
 def radiation(**overrides: float) -> PinchRadiation:
@@ -116,15 +138,61 @@ def test_density_temperature_and_resistance_follow_the_closed_forms() -> None:
 
 
 def test_dense_state_is_fully_absorbed_and_uses_the_surface_term() -> None:
-    """A very opaque column: ``A`` underflows to exactly zero, eq. (48) applies."""
+    """A cold dense column: ``A`` underflows to exactly zero, eq. (48) applies."""
     result = radiation()
     assert result.absorption_factor == 0.0
     assert result.photonic_excitation_number > 1.0e3
+    assert result.effective_line_power_w == result.surface_line_power_w
+
+
+def test_a_neon_pinch_loses_a_part_of_its_line_radiation() -> None:
+    """At 210 eV and ``1e24`` ions per cubic metre about half is absorbed."""
+    result = pinch_radiation(**NEON)
+    assert result.temperature_ev == pytest.approx(210.0, rel=0.01)
+    assert result.ion_density_per_m3 == pytest.approx(1.0e24, rel=0.03)
+    assert 0.4 < result.absorption_factor < 0.6
+    assert (
+        result.effective_line_power_w == result.absorption_factor * result.line_power_w
+    )
+
+
+@pytest.mark.parametrize(
+    ("density", "smallest", "largest"),
+    [(1.0e23, 1.0e-300, 0.01), (1.0e25, 0.0, 0.0)],
+)
+def test_an_opaque_column_uses_the_surface_term(
+    density: float, smallest: float, largest: float
+) -> None:
+    """Below ``1/e`` eq. (48) applies, also where ``A`` underflows to zero."""
+    result = neon_at(density)
+    assert smallest <= result.absorption_factor <= largest
     assert result.effective_line_power_w == result.surface_line_power_w
     assert result.net_power_w == (
         result.joule_power_w
         + result.bremsstrahlung_power_w
         + result.surface_line_power_w
+    )
+
+
+def test_volumetric_and_surface_emission_meet_at_the_transition() -> None:
+    """The constant of eq. (48) was chosen for a smooth transition between both.
+
+    The review says so on p. 328. Where ``A`` falls to ``1/e``, the two terms of
+    a neon column are therefore nearly equal. That holds only when eq. (47)
+    counts ions per cubic centimetre; per cubic metre they differ by a factor of
+    a million.
+    """
+    transparent, opaque = 1.0e15, 1.0e25
+    while opaque / transparent > 1.0 + 1.0e-9:
+        density = math.sqrt(transparent * opaque)
+        if neon_at(density).absorption_factor > INV_E:
+            transparent = density
+        else:
+            opaque = density
+    before, after = neon_at(transparent), neon_at(opaque)
+    assert before.absorption_factor == pytest.approx(INV_E, rel=1.0e-6)
+    assert before.effective_line_power_w == pytest.approx(
+        after.effective_line_power_w, rel=0.1
     )
 
 
@@ -145,12 +213,13 @@ def test_sparse_state_is_transparent_and_uses_the_volumetric_term() -> None:
 def test_absorption_factor_is_monotone_in_density() -> None:
     """More particles absorb more: ``A`` never increases with density."""
     previous = 1.0
-    for exponent in range(18, 25):
+    for exponent in range(18, 31):
         current = pinch_radiation(
             **{**DENSE, "molecule_density_per_m3": 10.0**exponent}
         ).absorption_factor
         assert 0.0 <= current <= previous
         previous = current
+    assert previous == 0.0
 
 
 def test_bennett_temperature_scales_with_current_squared() -> None:
