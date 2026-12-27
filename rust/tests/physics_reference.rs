@@ -12,8 +12,10 @@
 use scpn_dense_plasma_focus_native::physics::{
     axial_characteristics, bank_normalisation, beam_target_yield, fast_ion_beam, fill_state,
     pinch_geometry_estimate, pinch_radiation, radial_characteristics, scaling_law_yield,
-    slug_relations,
+    slug_relations, PinchRadiation,
 };
+use scpn_dense_plasma_focus_native::INV_E;
+use scpn_reactor_kernels_native::numerics::transcendental::{exponential, EXP_MIN};
 
 /// Written by `tools/make_physics_reference.py`.
 const TABLE: &str = include_str!("physics_reference.txt");
@@ -222,4 +224,59 @@ fn equal_radii_leave_no_gap() {
 fn a_logarithm_without_a_value_is_refused_by_the_kernel_library() {
     let refusal = bank_normalisation(1.0, 1.0, 1.0, 1.0, 1.0e-300, 1.0e300, 1.0).unwrap_err();
     assert!(!refusal.to_string().is_empty());
+}
+
+/// Evaluate a neon column whose atomic number is free.
+fn neon_column(molecule_density_per_m3: f64, atomic_number: f64) -> PinchRadiation {
+    pinch_radiation(
+        1.2e6,
+        0.0061,
+        0.187,
+        0.1155,
+        molecule_density_per_m3,
+        0.7,
+        0.17,
+        1.0,
+        8.2,
+        atomic_number,
+    )
+    .expect("a column inside the model")
+}
+
+/// Return the first column, by atomic number, that absorbs down to `factor`.
+///
+/// The factor falls with the atomic number, which only its exponent holds, so
+/// the two neighbouring numbers around the limit are found by halving.
+fn absorbing(factor: f64, molecule_density_per_m3: f64) -> PinchRadiation {
+    let (mut below, mut above) = (1.0e-3_f64, 1.0e12_f64);
+    loop {
+        let middle = below + (above - below) / 2.0;
+        if middle <= below || middle >= above {
+            return neon_column(molecule_density_per_m3, above);
+        }
+        if neon_column(molecule_density_per_m3, middle).absorption_factor > factor {
+            below = middle;
+        } else {
+            above = middle;
+        }
+    }
+}
+
+#[test]
+fn a_column_at_exactly_one_over_e_uses_the_surface_term() {
+    let column = absorbing(INV_E, 1.6e22);
+    assert_eq!(column.absorption_factor.to_bits(), INV_E.to_bits());
+    assert_eq!(
+        column.effective_line_power_w.to_bits(),
+        column.surface_line_power_w.to_bits()
+    );
+}
+
+#[test]
+fn the_smallest_exponent_of_the_exponential_still_gives_a_factor() {
+    let smallest = exponential(EXP_MIN).expect("the end of the window belongs to it");
+    assert!(smallest > 0.0);
+    let column = absorbing(smallest, 3.0e22);
+    assert_eq!(column.absorption_factor.to_bits(), smallest.to_bits());
+    assert_eq!(absorbing(0.0, 3.0e22).absorption_factor.to_bits(), 0);
 }
