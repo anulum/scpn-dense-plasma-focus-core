@@ -1,0 +1,1 @@
+{"bank":{"bank_energy_kj":3.0,"deuterium_fill":true,"fill_pressure_torr":4.0,"peak_current_ma":0.3},"electrodes":{"anode_length_m":0.15,"anode_radius_m":0.015,"cathode_radius_m":0.03},"identifier":"dense_plasma_focus","registry":{"digest_sha256":"0000000000000000000000000000000000000000000000000000000000000000","version":"1.0.0"}}

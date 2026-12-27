@@ -29,6 +29,7 @@ LOCK_FILES = (
     "requirements-cad.txt",
     "requirements-audit.txt",
     "requirements-build.txt",
+    "requirements-fuzz.txt",
     "requirements-test.txt",
     "requirements-kernels.txt",
     "pylock.toml",

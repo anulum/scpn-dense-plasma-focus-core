@@ -82,6 +82,15 @@
       "owner": "weekly tests against the lowest and the newest dependencies"
     },
     {
+      "file": "fuzz.yml",
+      "kind": "standalone",
+      "category": 4,
+      "jobs": [
+        "parsers"
+      ],
+      "owner": "fuzzing of the public parsers"
+    },
+    {
       "file": "pre-commit.yml",
       "kind": "standalone",
       "category": 2,

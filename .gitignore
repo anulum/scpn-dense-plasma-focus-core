@@ -38,3 +38,6 @@ rust/target/
 .idea/
 *.swp
 .DS_Store
+/crash-*
+/timeout-*
+/oom-*

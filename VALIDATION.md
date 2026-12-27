@@ -19,11 +19,11 @@ followed by the evidence record of each implemented capability.
 | --- | --- | --- |
 | Lint | `ruff check .` | all Python under `src/`, `tools/`, and `tests/` |
 | Format | `ruff format --check .` | same scope |
-| Docstrings | `pydoclint src tools tests benchmarks conftest.py` | every documented parameter agrees with its signature |
+| Docstrings | `pydoclint src tools fuzz tests benchmarks conftest.py` | every documented parameter agrees with its signature |
 | Security rules | `bandit -q -c pyproject.toml -r src tools benchmarks` | every rule except the two that report each use of `subprocess` with a fixed argument vector |
 | Import contracts | `lint-imports --no-cache --no-logo` | layers of the package, of its physics, of its observability and of its geometry; no direct import of a CAD back-end or of a neighbouring repository |
 | Declared dependencies | `deptry src` | every import is declared and every declared dependency is used |
-| Typing | `mypy --strict src tools tests benchmarks conftest.py` | zero errors, strict mode |
+| Typing | `mypy --strict src tools fuzz tests benchmarks conftest.py` | zero errors, strict mode |
 | Second type checker | `basedpyright` | zero errors on the same files |
 | Tests + coverage | `pytest -q --cov=src --cov=tools --cov-branch --cov-fail-under=100` | 100 % statement and branch coverage of `src/` and `tools/`, in random order, with warnings as errors; the examples of the docstrings and of `docs/tutorials/` run with them |
 | Runtime types | `pytest -q --typeguard-packages=scpn_dense_plasma_focus_core --typeguard-collection-check-strategy=ALL_ITEMS` | every annotation of the package holds in the tests |
@@ -80,6 +80,7 @@ verifies locally and in hosted CI.
 | `reusable-package.yml` | wheel build and installed-wheel checks in clean base and CAD environments |
 | `compatibility.yml` | tests on Linux ARM64 with native parity and on the coming CPython |
 | `canary.yml` | weekly tests with the dependencies resolved to their lowest and newest versions |
+| `fuzz.yml` | changed documents fed to the four public parsers for a minute, and for half an hour every week |
 | `pre-commit.yml` | exact pre-commit parity |
 | `codeql.yml` | Python code scanning |
 | `reusable-security-audit.yml` | blocking dependency, secret, licence and workflow audits |

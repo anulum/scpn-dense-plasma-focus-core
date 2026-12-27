@@ -30,6 +30,7 @@ LOCKS: Final = frozenset(
         "requirements-cad.txt",
         "requirements-audit.txt",
         "requirements-build.txt",
+        "requirements-fuzz.txt",
         "requirements-test.txt",
         "requirements-kernels.txt",
         "rust/Cargo.lock",
@@ -43,13 +44,14 @@ AUDITS: Final = {
         "pip-audit --strict --disable-pip --ignore-vuln GHSA-rr9w-vmjp-9cg9 "
         "-r requirements-dev.txt "
         "-r requirements-cad.txt -r requirements-audit.txt -r requirements-build.txt "
-        "-r requirements-test.txt"
+        "-r requirements-fuzz.txt -r requirements-test.txt"
     ),
     "Rust dependency vulnerability audit": "cargo +1.98.0 audit --file rust/Cargo.lock",
     "Known-vulnerability scan of every lock (OSV)": (
         '"$(go env GOPATH)/bin/osv-scanner" scan source '
         "--config osv-scanner.toml "
         "-L requirements.txt:requirements-audit.txt "
+        "-L requirements.txt:requirements-fuzz.txt "
         "-L requirements.txt:requirements-build.txt "
         "-L requirements.txt:requirements-cad.txt "
         "-L requirements.txt:requirements-dev.txt "

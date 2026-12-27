@@ -28,7 +28,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 
-TYPED_PYTHON_ROOTS = ("src/", "tools/", "tests/", "benchmarks/")
+TYPED_PYTHON_ROOTS = ("src/", "tools/", "fuzz/", "tests/", "benchmarks/")
 TYPED_PYTHON_FILES = frozenset({"conftest.py"})
 
 
@@ -63,6 +63,11 @@ SURFACES: tuple[Surface, ...] = (
         ("ruff", "mypy", "tests+coverage", "codeql"),
     ),
     Surface("tools", ("tools/*.py",), ("ruff", "mypy", "tests+coverage", "codeql")),
+    Surface(
+        "fuzzing",
+        ("fuzz/*.py", "fuzz/seeds/*.json", "fuzz/seeds/*.json.license"),
+        ("ruff", "mypy", "pytest", "atheris", "reuse"),
+    ),
     Surface("tests", ("tests/*.py", "tests/data/*.json"), ("ruff", "mypy", "pytest")),
     Surface("pytest-config", ("conftest.py",), ("ruff", "mypy")),
     Surface("benchmarks", ("benchmarks/*.py",), ("ruff", "mypy")),
