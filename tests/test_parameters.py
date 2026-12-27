@@ -112,3 +112,12 @@ def test_invalid_bank_is_rejected(overrides: dict[str, Any], fragment: str) -> N
     """Each bank/fill violation is rejected with its field name."""
     with pytest.raises(DeviceConfigurationError, match=fragment):
         synthetic_bank(**overrides)
+
+
+def test_a_truth_value_is_no_real_parameter() -> None:
+    """The finite guard refuses it in its own words and never converts it."""
+    for value in (True, False):
+        with pytest.raises(
+            DeviceConfigurationError, match=rf"^x: must be a number, got {value}$"
+        ):
+            require_finite("x", value)

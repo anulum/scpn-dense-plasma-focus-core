@@ -87,7 +87,11 @@ class ClockRelation:
             ("max_offset_s", self.max_offset_s),
             ("uncertainty_s", self.uncertainty_s),
         ):
-            if not math.isfinite(bound_value) or bound_value < 0.0:
+            if (
+                isinstance(bound_value, bool)
+                or not math.isfinite(bound_value)
+                or bound_value < 0.0
+            ):
                 raise DiagnosticPlanError(
                     f"relation.{bound_field}: must be finite and "
                     f"non-negative, got {bound_value!r}"
@@ -254,12 +258,20 @@ class ClockModel:
             )
         if not self.epoch:
             raise DiagnosticPlanError("clock.epoch: must be non-empty")
-        if not math.isfinite(self.resolution_s) or self.resolution_s <= 0.0:
+        if (
+            isinstance(self.resolution_s, bool)
+            or not math.isfinite(self.resolution_s)
+            or self.resolution_s <= 0.0
+        ):
             raise DiagnosticPlanError(
                 "clock.resolution_s: must be finite and positive, "
                 f"got {self.resolution_s!r}"
             )
-        if not math.isfinite(self.uncertainty_s) or self.uncertainty_s < 0.0:
+        if (
+            isinstance(self.uncertainty_s, bool)
+            or not math.isfinite(self.uncertainty_s)
+            or self.uncertainty_s < 0.0
+        ):
             raise DiagnosticPlanError(
                 "clock.uncertainty_s: must be finite and non-negative, "
                 f"got {self.uncertainty_s!r}"

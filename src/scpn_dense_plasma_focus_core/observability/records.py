@@ -422,6 +422,14 @@ def _reject_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return record
 
 
+_BINDING_KEYS: Final = frozenset(
+    {
+        "catalogue_version",
+        "catalogue_digest_sha256",
+        "reactor_registry_version",
+        "reactor_registry_digest_sha256",
+    }
+)
 _CLOCK_KEYS: Final = frozenset(
     {"identifier", "kind", "epoch", "resolution_s", "uncertainty_s"}
 )
@@ -526,6 +534,7 @@ def plan_from_record(record: Any) -> DiagnosticPlan:
     if unknown:
         raise DiagnosticPlanError(f"record: unknown fields {unknown!r}")
     binding = _require_mapping(record, "binding")
+    _exact_entry_keys(binding, _BINDING_KEYS, "binding")
     clocks = []
     for entry in _require_list(record, "clocks"):
         if not isinstance(entry, dict):

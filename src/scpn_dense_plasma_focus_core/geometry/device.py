@@ -147,8 +147,13 @@ class DeviceGeometry:
         """
         for name in GEOMETRY_FIELDS:
             _positive(name, getattr(self, name))
+        rods = self.cathode_rod_count
+        if isinstance(rods, bool) or not isinstance(rods, int):
+            raise DeviceGeometryError(
+                f"cathode_rod_count: must be an integer, got {rods!r}"
+            )
         try:
-            require_circle_points(self.cathode_rod_count)
+            require_circle_points(rods)
         except GeometryError as exc:
             raise DeviceGeometryError(f"cathode_rod_count: {exc}") from exc
         if self.cathode_length_m > self.chamber_length_m:

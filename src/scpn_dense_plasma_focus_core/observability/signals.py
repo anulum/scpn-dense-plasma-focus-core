@@ -184,13 +184,18 @@ class DiagnosticChannelPlan:
                 "channel.clock_identifier: malformed identifier "
                 f"{self.clock_identifier!r}"
             )
-        if not math.isfinite(self.sample_rate_hz) or self.sample_rate_hz <= 0.0:
+        if (
+            isinstance(self.sample_rate_hz, bool)
+            or not math.isfinite(self.sample_rate_hz)
+            or self.sample_rate_hz <= 0.0
+        ):
             raise DiagnosticPlanError(
                 "channel.sample_rate_hz: must be finite and positive, "
                 f"got {self.sample_rate_hz!r}"
             )
         if (
-            not math.isfinite(self.max_signal_frequency_hz)
+            isinstance(self.max_signal_frequency_hz, bool)
+            or not math.isfinite(self.max_signal_frequency_hz)
             or self.max_signal_frequency_hz < 0.0
         ):
             raise DiagnosticPlanError(
@@ -212,7 +217,8 @@ class DiagnosticChannelPlan:
                 )
         if observability_class is ObservabilityClass.EVENT_RELATIVE:
             if self.timing_uncertainty_s is None or not (
-                math.isfinite(self.timing_uncertainty_s)
+                not isinstance(self.timing_uncertainty_s, bool)
+                and math.isfinite(self.timing_uncertainty_s)
                 and self.timing_uncertainty_s > 0.0
             ):
                 raise DiagnosticPlanError(
@@ -225,13 +231,16 @@ class DiagnosticChannelPlan:
                 "channel.timing_uncertainty_s: only event-relative channels "
                 "declare a timing uncertainty"
             )
-        if not math.isfinite(self.acquisition_start_s):
+        if isinstance(self.acquisition_start_s, bool) or not math.isfinite(
+            self.acquisition_start_s
+        ):
             raise DiagnosticPlanError(
                 "channel.acquisition_start_s: must be finite, "
                 f"got {self.acquisition_start_s!r}"
             )
         if (
-            not math.isfinite(self.acquisition_duration_s)
+            isinstance(self.acquisition_duration_s, bool)
+            or not math.isfinite(self.acquisition_duration_s)
             or self.acquisition_duration_s <= 0.0
         ):
             raise DiagnosticPlanError(

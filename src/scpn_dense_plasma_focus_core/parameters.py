@@ -44,9 +44,11 @@ def require_finite(name: str, value: float) -> float:
     Raises
     ------
     DeviceConfigurationError
-        If ``value`` is NaN or infinite; non-finite input is rejected,
-        never clamped.
+        If ``value`` is a truth value, NaN or infinite; such input is
+        rejected, never converted or clamped.
     """
+    if isinstance(value, bool):
+        raise DeviceConfigurationError(f"{name}: must be a number, got {value!r}")
     if not math.isfinite(value):
         raise DeviceConfigurationError(f"{name}: must be finite, got {value!r}")
     return value
