@@ -613,3 +613,41 @@ mod tests {
         );
     }
 }
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// Any value from one millionth to one million, in the unit of the input.
+    fn in_range() -> f64 {
+        let value: f64 = kani::any();
+        kani::assume((1.0e-6..=1.0e6).contains(&value));
+        value
+    }
+
+    /// The pinch is thinner than it is long, and it ends before the shock has crossed it.
+    #[kani::proof]
+    fn the_estimated_sizes_and_times_keep_their_order() {
+        let g = pinch_geometry_estimate(in_range());
+        assert!(0.0 < g.minimum_radius_m && g.minimum_radius_m < g.maximum_length_m);
+        assert!(0.0 < g.pinch_lifetime_s && g.pinch_lifetime_s < g.shock_transit_time_s);
+    }
+
+    /// The shock runs inward; the reflected shock and the open end run outward.
+    #[kani::proof]
+    fn the_shock_runs_inward_and_the_other_fronts_outward() {
+        let s = slug_relations(
+            in_range(),
+            in_range(),
+            1.0e-3,
+            0.7,
+            0.16,
+            5.0 / 3.0,
+            4.0,
+            2.0,
+            1.0,
+        );
+        assert!(s.shock_speed_m_s < 0.0);
+        assert!(s.elongation_speed_m_s > 0.0 && s.reflected_shock_speed_m_s > 0.0);
+    }
+}

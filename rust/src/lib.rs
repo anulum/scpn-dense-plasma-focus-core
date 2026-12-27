@@ -19,6 +19,8 @@
 //! Nothing here integrates an equation and no value describes a real
 //! machine; the design record is ADR 0005 of the repository.
 
+#![forbid(unsafe_code)]
+
 mod axial;
 pub mod physics;
 

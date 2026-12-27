@@ -64,7 +64,7 @@ AUDITS: Final = {
     ),
     "Install pinned Rust audit tooling": (
         "rustup toolchain install 1.98.0 --profile minimal\n"
-        "cargo +1.98.0 install cargo-audit --version 0.22.2 --locked"
+        "cargo +1.98.0 install cargo-audit --version 0.23.0 --locked"
     ),
 }
 

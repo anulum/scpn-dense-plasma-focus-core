@@ -63,14 +63,27 @@
       "owner": "build and installed-wheel verification"
     },
     {
+      "file": "rust.yml",
+      "kind": "standalone",
+      "category": 4,
+      "jobs": [
+        "policy",
+        "dynamic",
+        "proofs",
+        "mutants"
+      ],
+      "owner": "dependency policy, coverage, sanitizers, proofs and mutation tests of the native crate"
+    },
+    {
       "file": "compatibility.yml",
       "kind": "standalone",
       "category": 4,
       "jobs": [
         "arm64",
+        "freethreaded",
         "prerelease"
       ],
-      "owner": "tests on ARM64 with native parity and on the coming CPython"
+      "owner": "tests on ARM64, without the interpreter lock and on the coming CPython"
     },
     {
       "file": "canary.yml",

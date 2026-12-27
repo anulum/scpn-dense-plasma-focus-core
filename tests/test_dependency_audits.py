@@ -126,7 +126,7 @@ def test_actual_policy_is_accepted(
             "cargo +1.98.0 audit --file rust/Cargo.lock",
             "cargo +1.98.0 audit --file rust/Cargo.lock --ignore RUSTSEC-2020-0071",
         ),
-        ("reusable-security-audit.yml", "--version 0.22.2", "--version 0.22.1"),
+        ("reusable-security-audit.yml", "--version 0.23.0", "--version 0.22.2"),
         (
             "reusable-security-audit.yml",
             "      - name: Rust dependency vulnerability audit\n",

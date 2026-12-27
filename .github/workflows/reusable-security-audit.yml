@@ -43,7 +43,7 @@ jobs:
       - name: Install pinned Rust audit tooling
         run: |
           rustup toolchain install 1.98.0 --profile minimal
-          cargo +1.98.0 install cargo-audit --version 0.22.2 --locked
+          cargo +1.98.0 install cargo-audit --version 0.23.0 --locked
       - name: Rust dependency vulnerability audit
         run: cargo +1.98.0 audit --file rust/Cargo.lock
       - name: Secret scan

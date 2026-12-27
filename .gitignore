@@ -32,6 +32,7 @@ build/
 dist/
 *.egg-info/
 rust/target/
+rust/mutants.out*/
 
 # Editors and OS
 .vscode/

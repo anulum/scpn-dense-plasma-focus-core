@@ -17,6 +17,7 @@ present. Every parameter set is a fixture row of the source's table.
 from __future__ import annotations
 
 import math
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from test_physics_axial import REPRESENTABILITY_CASES, axial_arguments
@@ -171,6 +172,21 @@ def test_transparent_pinch_branch_is_bit_exact() -> None:
     assert [bits(v) for v in native.pinch_radiation(*arguments)] == [
         bits(v) for v in floor.to_record().values()
     ]
+
+
+def test_many_threads_get_the_values_of_one() -> None:
+    """Calls beside each other share no state, also without the interpreter lock."""
+
+    def evaluate(index: int) -> tuple[float, ...]:
+        current = 1.0e5 + 200.0 * index
+        pinch = native.pinch_radiation(
+            current, 0.0021, 0.013, 0.016, 1.6e23, 0.7, 0.17, 1.0, 8.0, 10.0
+        )
+        return (*pinch, native.scaling_law_yield(current))
+
+    one = [evaluate(index) for index in range(2000)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        assert list(pool.map(evaluate, range(2000))) == one
 
 
 def test_native_refusals_mirror_the_floor() -> None:
